@@ -171,7 +171,7 @@ function hangOn(c, zone, name, o = {}) {
     const e = c.rng.pick(['u0', 'u1', 'v0', 'v1']), v = e[0] === 'v', len = (v ? z[2] - z[0] : z[3] - z[1]) - w - 0.1; if (len < 0) continue;
     const a = (v ? z[0] : z[1]) + 0.05 + c.rng.next() * len; let r = e === 'v0' ? [a, z[1], a + w, z[1] + d] : e === 'v1' ? [a, z[3] - d, a + w, z[3]] : e === 'u0' ? [z[0], a, z[0] + d, a + w] : [z[2] - d, a, z[2], a + w];
     r = backToWall(c, r, e, true); if (!r) continue; if (rOverlap(r, c.reserved[0])) continue; // clear of the front door
-    if (c.lopen.some((q) => r[0] < Math.max(q[0], q[2]) + 0.1 && r[2] > Math.min(q[0], q[2]) - 0.1 && r[1] < Math.max(q[1], q[3]) + 0.1 && r[3] > Math.min(q[1], q[3]) - 0.1)) continue; // and of every other one
+    if (c.lopen.some((q) => r[0] < Math.max(q[0], q[2]) + 0.24 && r[2] > Math.min(q[0], q[2]) - 0.24 && r[1] < Math.max(q[1], q[3]) + 0.24 && r[3] > Math.min(q[1], q[3]) - 0.24)) continue; // and of every other one
     { const q = c.m.f((r[0] + r[2]) / 2 + (e === 'u0' ? 0.3 : e === 'u1' ? -0.3 : 0), (r[1] + r[3]) / 2 + (e === 'v0' ? 0.3 : e === 'v1' ? -0.3 : 0)), rm = c.F.rooms[c.F.roomAt(q[0], q[1])]; if (!rm || rm.outdoor || rm.bath) continue; } // not out on the balcony
     if (c.placed.some((p) => rOverlap(r, p, 0.02) && (p.h === undefined ? 2.2 : p.h) > h[1] - 0.02)) continue; // not behind furniture
     if (c.hung.some((p) => rOverlap(r, p, 0.06) && p.y2 > h[1] - 0.04 && p.y1 < h[2] + 0.04)) continue;
@@ -290,6 +290,7 @@ function* decorate(c) { // after furnishing
     }
     if (k[0] === '@') { hangOn(c, z, k.slice(1), k === '@poster' || k === '@print' ? { pic: pics[pi++ % pics.length] } : k === '@canvas' ? { pic: o.pics[(ci++ + c.artOff) % o.pics.length] } : o); continue; }
     if (mine && !NONBLOCK.has(k)) continue; // your own place keeps the floor you know
+    if (k === 'desk' && c.plan.beds === 2) continue; // settled in putComputer
     if (k === 'chair' && (!c.lastDesk || c.lastDesk === desk0)) continue;
     put(c, z, k, o); c.rng = keep; c.bare = false; yield; c.rng = R; c.bare = true;
   }

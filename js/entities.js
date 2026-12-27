@@ -636,7 +636,7 @@ function updateDoors(F, dt) {
   updatePieces(F, dt); const hr = F.rooms[F.roomAt(G.player.x, G.player.z)], here = hr && hr.unit;
   for (const d of F.doors) {
     if (d.kind === 'elev') { d.ang = lerp(d.ang, d.open ? 1 : 0, Math.min(1, dt * 3.5)); placeElevPanels(d, d.ang); continue; }
-    if (d.kind === 'inner') { const q = Math.max(Math.abs(d.cx - G.player.x), Math.abs(d.cz - G.player.z)); if (q < 15 && !d.front) d.front = F.doors.find((o) => o.kind === 'apt' && o.unit === d.unit) || {}; d.pivot.visible = q < 4 || q < 15 && (here === d.unit || d.front.open || d.front.broken); if (!d.pivot.visible && q > 15) continue; } // only where you could see it
+    if (d.kind === 'inner') { const q = Math.max(Math.abs(d.cx - G.player.x), Math.abs(d.cz - G.player.z)); if (q < 15 && !d.front) d.front = F.doors.find((o) => o.kind === 'apt' && o.unit === d.unit) || {}; d.pivot.visible = q < 4 || q < 15 && (here === d.unit || d.front.open || d.front.broken || G.player.peep && G.player.peep.d.unit === d.unit); if (!d.pivot.visible && q > 15) continue; } // only where you could see it
     const target = d.open ? Math.PI / 2 * 0.95 : 0;
     d.ang = lerp(d.ang, target, Math.min(1, dt * 8));
     let s = 0; if (d.shake > 0) { d.shake -= dt; s = Math.sin(G.time * 80) * 0.03; }

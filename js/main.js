@@ -101,7 +101,7 @@ function pauseGame() { if (G.state !== 'play') return; G.state = 'paused'; G.pau
 function resumeGame() { $('screen-pause').classList.add('hidden'); G.state = 'play'; requestLock(); if (!Input.locked && !G.noLock) $('click-to-play').classList.remove('hidden'); }
 function quitToTitle() {
   for (const id of ['screen-pause', 'screen-dead', 'screen-win', 'hud', 'panel-inv', 'panel-loot', 'panel-dialog', 'panel-choice', 'peephole', 'click-to-play']) $(id).classList.add('hidden');
-  endCine(true); clearStreet(); endRescue(); G.ending = null; dropFloors(); unloadFloor(); G.state = 'title'; Input.unlock(); $('screen-title').classList.remove('hidden'); titleBackdrop();
+  endCine(true); clearWreck(); clearStreet(); endRescue(); G.ending = null; dropFloors(); unloadFloor(); G.state = 'title'; Input.unlock(); $('screen-title').classList.remove('hidden'); titleBackdrop();
 }
 
 // ---------------- keys ----------------
@@ -128,7 +128,7 @@ function startNewGame(type) {
   G.seenFloors = new Set([13]); NEXT.dir = -1;
   G.stats = { kills: 0, shots: 0, saved: 0, looted: 0, start: performance.now(), punches: 0, flirts: 0 };
   G.introDone = false; G.ending = null; endRescue(); clearStreet(); G.vmRoot.visible = true; G.grapNext = 0; G.grapEnd = 0;
-  elevInit();
+  clearWreck(); elevInit();
   showLoading('FLOOR 13', () => {
     loadFloor(13, null);
     refreshViewModel();
@@ -140,7 +140,7 @@ function showLoading(text, fn) {
   setTimeout(() => { fn(); setTimeout(() => $('loading').classList.add('hidden'), 350); }, 60);
 }
 function unloadFloor() {
-  endGrapple(true);
+  endPeep(); endGrapple(true);
   if (!G.F) return;
   for (const e of ENT.list) G.F.dyn.remove(e.mesh);
   scene.remove(G.F.group); scene.remove(G.F.dyn);
@@ -175,7 +175,7 @@ function loadFloor(f, arriveStair, companions) {
     const e = spawnEnt(F, Object.assign({}, c, { x: P.x + (Math.random() - 0.5) * 0.6, z: P.z + (Math.random() - 0.5) * 0.6 }));
     e.follow = true; e.recruited = true; e.hiding = false;
   }
-  G.flowT = 0;
+  G.flowT = 0; chuckScreen(F);
   updateHud(true);
 }
 function changeFloor(to, stairKey) {
@@ -322,7 +322,7 @@ function loop() {
     updateElevators(G.F, dt);
     updateStairs(G.F, dt);
     if (!G.introDone) updateIntro(dt);
-    updateEvents(G.F, dt); updateRescue(G.F, dt); if (STREET && STREET.todo.length) STREET.todo.shift()();
+    updateWreck(dt); updateEvents(G.F, dt); updateRescue(G.F, dt); if (STREET && STREET.todo.length) STREET.todo.shift()();
     if (G.ending) updateEnding(G.F, dt);
     if (G.state === 'play' && G.introDone && G.time - (G.snapT || 0) > 0 && !G.snapDone) { G.snapDone = true; }
     G.noises = G.noises.filter((n) => G.time - n.t < 1.5);
@@ -337,7 +337,7 @@ function loop() {
     updateLights(rdt);
     updateHurt(rdt);
     drawFrame();
-    if (G.state !== 'peephole' && G.player.hp > 0 && !G.cine && !G.grapple) { drawHands(); }
+    if (G.state !== 'peephole' && G.player.hp > 0 && !G.cine && !G.grapple && !G.player.peep) { drawHands(); }
   } else {
     renderer.clear();
   }

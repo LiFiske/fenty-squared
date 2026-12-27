@@ -80,9 +80,11 @@ function buildHead(o, head, M) { // M: materials { skin, hair, lam }
   // eyes: white, iris, pupil, and an upper lid so nobody stares
   const ex = fem ? 0.0365 : 0.037, ey = 0.126, ez = Z(ex, ey) - 0.0112, big = fem ? 1.08 : 1;
   const lidMat = o.zombie ? lam(0x4a6a48) : fem && o.blush ? lam(shadeHex(o.skin, 0.72), null, true) : skin, iris = lam(IRIS[Math.abs(o.skin + o.hair) % IRIS.length]);
+  if (o.moveEyes) head.userData.eyes = [];
   for (const s of sides) {
     mesh(gSph(0.0205, 16, 12), lam(o.zombie ? 0xd8d8b0 : 0xf4f4f0), s * ex, ey, ez, head, big, 0.82 * big, 0.8);
     if (o.zombie) mesh(gSph(0.0098), MAT.eyeZ, s * ex, ey, ez + 0.0125, head, 1, 1, 0.55);
+    else if (o.moveEyes) { const e = new THREE.Group(); e.position.set(s * ex, ey, ez); head.add(e); head.userData.eyes.push(e); mesh(gSph(0.0103, 20, 14, Math.PI), iris, 0, 0, 0.0146, e, 1, 1, 0.3); mesh(gSph(0.0052, 20, 14, Math.PI), MAT.black, 0, 0, 0.0168, e, 1, 1, 0.22); mesh(gSph(0.0018), lam(0xffffff), 0.003, 0.0034, 0.0172, e, 1, 1, 0.5); }
     else { mesh(gSph(0.0103), iris, s * (ex - 0.001), ey, ez + 0.0116, head, big, big, 0.6); mesh(gSph(0.0056), MAT.black, s * (ex - 0.001), ey, ez + 0.0155, head, big, big, 0.5); mesh(gSph(0.002), lam(0xffffff), s * (ex - 0.001) + 0.003, ey + 0.0036, ez + 0.0176, head); }
     const lid = mesh(gSph(0.0222, 16, 7, Math.PI * 0.5), lidMat, s * ex, ey, ez, head, big, 0.84 * big, 0.85); lid.rotation.x = o.zombie ? 0.1 : fem ? -0.42 : -0.3;
     const low = mesh(gSph(0.022, 16, 7, Math.PI * 0.5), skin, s * ex, ey, ez, head, big, 0.84 * big, 0.83); low.rotation.x = Math.PI + 0.5;

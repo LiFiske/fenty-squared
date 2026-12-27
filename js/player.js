@@ -71,9 +71,10 @@ function updatePlayer(F, dt) {
   const P = G.player;
   if (P.fall || P.vault) { updateFall(F, dt); return; }
   watchZombies(F, dt); if (G.grapple) { updateGrapple(F, dt); return; } if (G.time < (G.grapEnd || 0)) Input.pressed.Space = false;
-  const controllable = G.state === 'play' && !P.frozen;
+  if (P.peep) updatePeep(F);
+  const controllable = G.state === 'play' && !P.frozen && !P.peep;
   // look
-  if (G.state === 'play') {
+  if (G.state === 'play' && !P.peep) {
     const s = 0.0022 * G.settings.sens;
     P.yaw -= Input.mouseDX * s; P.pitch -= Input.mouseDY * s;
     P.pitch = clamp(P.pitch, -1.5, 1.5);
@@ -132,6 +133,7 @@ function updatePlayer(F, dt) {
     if (Input.wheel) { const wl = weaponList(); let i = wl.indexOf(P.weapon); i = (i + (Input.wheel > 0 ? 1 : -1) + wl.length) % wl.length; equip(wl[i]); }
     if (Input.pressed.KeyR) startReload();
     if (Input.pressed.KeyF) kick(F);
+    if (Input.pressed.KeyV) peepAt(F);
     if (Input.pressed.KeyQ) shove(F);
     if (Input.pressed.KeyL) { P.flash = !P.flash; Audio.click(); }
     if (Input.pressed.KeyN) toggleNV();
@@ -211,7 +213,7 @@ function updateTalkCam(dt) {
   return -Math.atan(Math.tan(cam.fov * Math.PI / 360) * (G.talkDrop || 0.4)) * k;
 }
 function updateCamera(dt) {
-  if (G.cine) { cineCam(dt); return; } if (G.grapple) { grappleCam(dt); return; }
+  if (G.cine) { cineCam(dt); return; } if (G.player.peep) { peepCam(); return; } if (G.grapple) { grappleCam(dt); return; }
   const P = G.player, cam = G.camera; const drop = updateTalkCam(dt);
   const crouchOff = P.crouch && G.state !== 'dialog' ? -0.55 : 0;
   P.eyeY = lerp(P.eyeY || EYE, EYE + crouchOff, Math.min(1, dt * 10));
@@ -479,6 +481,7 @@ function findFocus(F) {
   for (const e of ENT.list) if (e.kind === 'npc' && !e.dead && !e.hostile) consider({ type: 'npc', ent: e, x: e.x, z: e.z, y: 1.3 + (e.y || 0), r: 0.4, name: e.name });
   return best;
 }
+function doorPrompt(f) { const d = f.door; if (d.kind === 'elev') return `<span class="sub">${f.name}${d.open ? '' : ' — use the call button'}</span>`; if (d.broken) return '<span class="sub">Broken door</span>'; if (d.barr && !d.open) return barrPrompt(d, f.name); if (d.kind === 'apt' && G.introDoor && d === G.introDoor) return '<span class="key">E</span>Front Door<span class="sub">Someone is pounding on it.</span>'; return `<span class="key">E</span>${d.open ? 'Close' : 'Open'} ${f.name}` + (d.locked && !d.open ? '<span class="sub">Locked — <b>F</b> to kick it</span>' : ''); }
 function focusPrompt(f) {
   if (!f) return '';
   const P = G.player;
@@ -487,7 +490,7 @@ function focusPrompt(f) {
       const st = G.F.state.containers[f.id]; const n = st ? st.items.length : 0;
       return `<span class="key">E</span>${st && st.searched ? 'Open' : 'Search'} ${f.name}` + (st && st.searched ? `<span class="sub">${n ? n + ' item' + (n > 1 ? 's' : '') : 'Empty'}</span>` : '');
     }
-    case 'door': { const d = f.door; if (d.kind === 'elev') return `<span class="sub">${f.name}${d.open ? '' : ' — use the call button'}</span>`; if (d.broken) return '<span class="sub">Broken door</span>'; if (d.barr && !d.open) return barrPrompt(d, f.name); if (d.kind === 'apt' && G.introDoor && d === G.introDoor) return '<span class="key">E</span>Front Door<span class="sub">Someone is pounding on it.</span>'; return `<span class="key">E</span>${d.open ? 'Close' : 'Open'} ${f.name}` + (d.locked && !d.open ? '<span class="sub">Locked — <b>F</b> to kick it</span>' : ''); }
+    case 'door': return doorPrompt(f) + peepHint(f.door);
     case 'npc': { const e = f.ent; const tag = e.follow ? ' (Following)' : e.stay ? ' (Waiting)' : ''; return `<span class="key">E</span>Talk to ${e.name}<span class="sub">${tag.trim()}</span>`; }
     case 'pile': return pilePrompt(f);
     case 'stairs': return `<span class="sub">${f.name}</span>`;

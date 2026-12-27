@@ -215,7 +215,8 @@ Object.assign(FURN, {
   desk: [1.5, 0.7, (c, r, e, o) => {
     const s = new Shape(c, r, e), W = s.W, D = s.D, w = o.col || 0x3a2c22, n = o.monitors || 1, L = 0x26272a; furnBlock(c, r, 0.76); s.box(0, 0.73, 0, W, 0.76, D, w, 'pWood', 0.008); for (const x of [0.05, W - 0.05]) { s.tube([[x, 0.73, 0.06], [x, 0.015, 0.06], [x, 0.015, D - 0.06], [x, 0.73, D - 0.06]], 0.017, L, 'pMetal'); } s.tube([[0.05, 0.55, 0.06], [W - 0.05, 0.55, 0.06]], 0.013, L, 'pMetal');
     s.box(W - 0.46, 0.24, 0.1, W - 0.09, 0.73, D - 0.06, shadeHex(w, 0.9), 'pWood', 0.005); for (let i = 0; i < 3; i++) s.front(W - 0.455, 0.25 + i * 0.158, W - 0.095, 0.4 + i * 0.158, D - 0.06, w, 'pWood', 'd', true);
-    for (let i = 0; i < n; i++) s.monitor((i + 0.5) / n * W, 0.17, 0.76, Math.min(0.56, W / n * 0.92), 0.33, o.screen || 0x3a7acc);
+    for (let i = 0; i < n; i++) s.monitor((i + 0.5) / n * W, 0.17, 0.76, o.mw || Math.min(0.56, W / n * 0.92), o.mh || 0.33, o.screen || 0x3a7acc);
+    s.box(0.1, 0.02, 0.14, 0.29, 0.44, 0.56, 0x1c1d20, 'pGloss', 0.008); s.box(0.12, 0.05, 0.56, 0.27, 0.41, 0.566, 0x2c2e33, 'prop', 0.002); s.glow(0.19, 0.38, 0.566, 0.2, 0.39, 0.568, 0x6ab0ff); // the computer itself, under the desk
     const k = W * 0.44; s.box(k - 0.21, 0.76, 0.4, k + 0.21, 0.778, 0.54, 0x1a1b1e, 'prop', 0.005); for (let j = 0; j < 4; j++) s.box(k - 0.2, 0.777, 0.41 + j * 0.031, k + 0.2, 0.784, 0.435 + j * 0.031, 0x34363a, 'prop', 0.003); s.box(k + 0.27, 0.76, 0.42, k + 0.33, 0.785, 0.52, 0x1a1b1e, 'pGloss', 0.013, { seg: 2 }); s.mug(W * 0.1, 0.46, 0.76, 0xb84a3a);
     cont(c, r, o.name || 'Desk', o.cat || 'living', 0.8);
   }],

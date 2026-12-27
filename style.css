@@ -153,8 +153,9 @@ body.nv #hud::after { content: ""; position: fixed; inset: 0; background: radial
 body.cine #hud > *:not(#subtitle) { visibility: hidden; }
 body.cine #subtitle { bottom: 90px; }
 #cine-skip { display: none; position: fixed; right: 24px; bottom: 18px; z-index: 45; color: #8a7a60; font-size: 12px; letter-spacing: 2px; }
-body.cine #cine-skip { display: block; animation: cineSkip 2.5s; }
-@keyframes cineSkip { 0%, 50% { opacity: 0; } 100% { opacity: 1; } }
+body.cine #cine-skip { display: block; color: #e0d4bc; text-shadow: 0 0 4px #000, 1px 1px 2px #000; animation: cineSkip 9s forwards; }
+body.cine-late #cine-skip { display: none; }
+@keyframes cineSkip { 0%, 15% { opacity: 0; } 25%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* grabbed from behind */
 #grapple-key { display: none; position: fixed; left: 50%; bottom: 16%; transform: translateX(-50%); z-index: 30; pointer-events: none; }
@@ -162,3 +163,6 @@ body.cine #cine-skip { display: block; animation: cineSkip 2.5s; }
 @keyframes mash { from { transform: translateY(0); } to { transform: translateY(5px) scale(0.96); } }
 body.grapple #grapple-key { display: block; }
 body.grapple #crosshair, body.grapple #prompt, body.grapple #progress, body.grapple #weapon { visibility: hidden; }
+/* looking through a door */
+#peephole.far { background: radial-gradient(circle at 50% 50%, transparent 0, transparent 19vmin, rgba(0,0,0,0.65) 22vmin, #000 24vmin); }
+body.peep #hud > *:not(#subtitle):not(#log):not(#damage):not(#stats) { visibility: hidden; }

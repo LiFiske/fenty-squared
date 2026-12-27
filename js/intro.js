@@ -1,9 +1,8 @@
 'use strict';
 // ============================================================
-//  INTRO: black screen, a helicopter, gunfire, screaming thirteen floors down. An explosion. Chuck, in bed.
-//  Then Cynthia from 1311 at the door, and everything that depends on what he says to her.
+//  INTRO: the opening scene is in opening.js and news.js. This is Cynthia from 1311 at the door, and everything that depends on what he says to her.
 // ============================================================
-const CYN = 'Cynthia', CINE_BLACK = 8, CINE_END = 8.2; // seconds of black, then seconds of camera work
+const CYN = 'Cynthia';
 const KNOCK_LINES = ['"Let me in! Please! Something is wrong! Help!!"', '"Hey! Chuck! Let me in!"', '"Let me in! Please! Something is wrong! Help!!"'];
 function hasPistol() { return G.player.inv.some((s) => ITEMS[s.id].cat === 'gun'); }
 function aptDoor() { return G.F.doors.find((d) => d.key === 'apt1313'); }
@@ -34,24 +33,20 @@ let _cineA = null;
 function cineAudio() {
   cineAudioStop(); const A = Audio, c = A.ctx; if (!c) return;
   const out = c.createGain(), glass = c.createBiquadFilter(); glass.type = 'lowpass'; glass.frequency.value = 620; glass.connect(out); out.connect(A.sfx); out.gain.value = 1;
-  const far = c.createBiquadFilter(), fg = c.createGain(); far.type = 'lowpass'; far.frequency.value = 480; fg.gain.value = 0.85; far.connect(fg); fg.connect(out); // screams, thirteen floors down
+  const far = c.createBiquadFilter(), fg = c.createGain(); far.type = 'lowpass'; far.frequency.value = 480; fg.gain.value = 0.85; far.connect(fg); const crowd = c.createGain(); crowd.gain.value = 0.2; fg.connect(crowd); crowd.connect(out); const shots = c.createGain(); shots.connect(crowd); // screams, thirteen floors down
   // helicopter: noise and a low thud, chopped by the blades
   const src = c.createBufferSource(); src.buffer = A.noiseBuf; src.loop = true; src.playbackRate.value = 0.6; const chop = c.createGain(); chop.gain.value = 0.32; const lfo = c.createOscillator(), depth = c.createGain(); lfo.type = 'sawtooth'; lfo.frequency.value = 11.5; depth.gain.value = -0.3; lfo.connect(depth); depth.connect(chop.gain);
   const eng = c.createOscillator(), eg = c.createGain(); eng.type = 'sawtooth'; eng.frequency.value = 74; eg.gain.value = 0.14; eng.connect(eg); eg.connect(chop); src.connect(chop);
-  const pass = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null, t = c.currentTime; pass.gain.setValueAtTime(0.05, t); pass.gain.linearRampToValueAtTime(1.5, t + 4.2); pass.gain.linearRampToValueAtTime(0.6, t + CINE_BLACK); pass.gain.linearRampToValueAtTime(0.0001, t + CINE_BLACK + 7);
-  chop.connect(pass); if (pan) { pan.pan.setValueAtTime(-0.9, t); pan.pan.linearRampToValueAtTime(0.8, t + CINE_BLACK); pass.connect(pan); pan.connect(glass); } else pass.connect(glass);
-  src.start(); lfo.start(); eng.start(); lfo.stop(t + 16); eng.stop(t + 16); src.stop(t + 16);
-  _cineA = { out, glass, far, n: [src, lfo, eng] };
+  const pass = c.createGain(), t = c.currentTime; pass.gain.value = 0; chop.connect(pass); pass.connect(glass); src.start(); lfo.start(); eng.start();
+  _cineA = { out, glass: shots, far, crowd, pass, n: [src, lfo, eng] };
 }
 function cineAudioStop() { if (!_cineA) return; const a = _cineA; _cineA = null; try { a.out.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.12); for (const n of a.n) n.stop(Audio.ctx.currentTime + 0.6); } catch (e) {} setTimeout(() => a.out.disconnect(), 900); }
 function cineVia(k, fn) { if (!_cineA) return; const was = Audio.out; Audio.out = _cineA[k]; try { fn(); } finally { Audio.out = was; } }
 function farScream(k) { cineVia('far', () => { const f = 620 + Math.random() * 380, d = 0.7 + Math.random() * 0.8; Audio.tone(f, d, 'sawtooth', 0.34 * k, Math.random() < 0.6 ? -220 : 160); Audio.tone(f * 1.51, d * 0.8, 'triangle', 0.2 * k, -160); Audio.noise(d, 900, 3, 0.3 * k, d * 0.8, 'bandpass'); }); }
-function bigBoom() {
-  Audio.noise(2.8, 160, 0.7, 1.2, 2.2); Audio.noise(0.5, 1500, 0.6, 0.55, 0.35); Audio.tone(52, 1.6, 'sine', 0.65, -28); Audio.tone(88, 0.6, 'triangle', 0.3, -50);
+function bigBoom(v = 1) {
+  Audio.noise(2.8, 160, 0.7, 1.2 * v, 2.2); Audio.noise(0.5, 1500, 0.6, 0.55 * v, 0.35); if (v < 1) { Audio.tone(48, 1.4, 'sine', 0.5 * v, -24); return; } Audio.tone(52, 1.6, 'sine', 0.65, -28); Audio.tone(88, 0.6, 'triangle', 0.3, -50);
   for (let i = 0; i < 7; i++) Audio.tone(2100 + Math.random() * 2600, 0.12 + Math.random() * 0.2, 'triangle', 0.035, -300, 1, 0.12 + Math.random() * 0.9); // glasses in the cupboard
 }
-// [time, what]: everything heard while the screen is black
-const CINE_CUES = [[1.6, 'pop'], [2.3, 'scream'], [2.6, 'burst'], [3.7, 'scream'], [4.1, 'pop'], [4.4, 'burst'], [5.0, 'scream'], [5.5, 'scream'], [5.9, 'burst'], [6.6, 'scream'], [6.9, 'pop'], [7.2, 'scream']];
 function cineCue(w) {
   if (w === 'scream') farScream(0.8 + Math.random() * 0.5);
   else { const n = w === 'pop' ? 2 : 6 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) setTimeout(() => cineVia('glass', () => { Audio.noise(0.2, 1500, 0.8, 0.75, w === 'pop' ? 0.18 : 0.09); Audio.tone(120, 0.08, 'square', 0.16, -60); }), i * (w === 'pop' ? 420 : 95)); }
@@ -64,75 +59,18 @@ function startIntro(again) { // again: you already sat through the opening
   for (const k of ['introResolved', 'kickedOut', '_sc1', '_sc2', '_sc3', 'peteOut', 'race', 'onDialogEnd', 'onDialogFx', 'raceSaid']) G[k] = null;
   G.introDone = false; G.introT = 0; G.waitT = 0; G.knockT = 0; G.knockN = 0; if (!again) G.cynSeed = 1 + Math.floor(Math.random() * 1e8);
   P.y = 0; P.pitch = 0; P.vy = 0; G.introDoor = aptDoor(); const dd = G.introDoor; Object.assign(dd, { open: false, locked: false, broken: false });
-  // where he ends up standing: beside the bed, on whichever side has floor
-  const s = [-B.d[1], B.d[0]]; let spot = null; for (const g of [1, -1]) { const w = 1.2, x = B.x + s[0] * g * w, z = B.z + s[1] * g * w, n = reachSpot(F, B.room, (X, Z) => dist2(X, Z, x, z)) || { x, z }, q = dist2(n.x, n.z, x, z); if (!spot || q < spot.q - 0.05) spot = { x: n.x, z: n.z, q, g }; }
-  const bd = bedroomDoor(F, B.room) || dd; P.x = spot.x; P.z = spot.z; P.yaw = Math.atan2(-(bd.cx - P.x), -(bd.cz - P.z));
+  const spot = windowSpot(F, B); P.x = spot.x; P.z = spot.z; P.yaw = Math.PI; // at his window
   if (!again) { snapshotFloor(); G.floorSnap.intro = true; }
   const girl = G.introGirl = spawnEnt(F, { kind: 'npc', type: 'egirl', male: false, name: CYN, x: dd.cx, z: dd.cz - 1.3, unit: '1311', seed: G.cynSeed }); girl.rot = 0; girl.frozen = true; girl.hiding = true;
   const z = G.introZombie = spawnEnt(F, { kind: 'zombie', type: 'normie', look: 'dj', male: true, name: 'Pete', x: 52, z: 46.5, seed: 777 }); z.state = 'idle'; z.held = true;
-  $('fade').style.transition = 'none'; setObjective('Wake up.');
-  if (again) { $('fade').style.opacity = 0; wakeUp(); return; }
-  // Chuck, asleep on top of the covers
-  const h = makeHumanoid(looksFor('chuck', true, new RNG(11), false)); F.dyn.add(h.group);
-  G.cine = { t: 0, h, B, spot, s: [s[0] * spot.g, s[1] * spot.g], cue: 0, stage: 0, path: cinePath(F, B, spot, P.yaw) };
-  $('fade').style.opacity = 1; document.body.classList.add('cine'); $('click-to-play').classList.add('hidden'); cineAudio(); poseChuck(G.cine, 0);
+  $('fade').style.transition = 'none'; 
+  if (again) { $('fade').style.opacity = 0; if (!_wreck) startWreck(true); wakeUp(); return; }
+  startCine(spot);
 }
-function cinePath(F, B, spot, yaw) { // high corner -> down and around -> behind his head, kept inside the room and out of tall furniture
-  const R0 = [B.room[0] + 0.3, B.room[1] + 0.3, B.room[2] - 0.3, B.room[3] - 0.3]; let c = null;
-  for (const x of [R0[0], R0[2]]) for (const z of [R0[1], R0[3]]) { const d = dist2(x, z, B.x, B.z) + (losClear(F, x, z, B.x, B.z) ? 3 : 0); if (!c || d > c.d) c = { x, z, d }; }
-  const f = [-Math.sin(yaw), -Math.cos(yaw)], end = [spot.x - f[0] * 0.85, spot.z - f[1] * 0.85], cols = [];
-  const a0 = Math.atan2(c.z - B.z, c.x - B.x), r0 = Math.hypot(c.x - B.x, c.z - B.z), a1 = Math.atan2(end[1] - spot.z, end[0] - spot.x); let best = null;
-  for (const w of [0, 1]) {
-    let da = wrapAng(a1 - a0); if (w) da -= Math.sign(da || 1) * Math.PI * 2; const pts = []; let bad = 0;
-    for (let i = 0; i <= 60; i++) {
-      const k = i / 60, a = a0 + da * k, r = lerp(r0, 0.85, k * (2 - k)), fx = lerp(B.x, spot.x, k), fz = lerp(B.z, spot.z, k), y = lerp(2.5, 1.72, k * k * (3 - 2 * k)); let x = clamp(fx + Math.cos(a) * r, R0[0] - 0.05, R0[2] + 0.05), z = clamp(fz + Math.sin(a) * r, R0[1] - 0.05, R0[3] + 0.05);
-      queryColliders(F, x - 0.25, z - 0.25, x + 0.25, z + 0.25, cols); for (let n = 0; n < 12 && cols.some((q) => q.h > y - 0.15 && x > q.x1 - 0.2 && x < q.x2 + 0.2 && z > q.z1 - 0.2 && z < q.z2 + 0.2); n++) { x = lerp(x, fx, 0.12); z = lerp(z, fz, 0.12); bad++; }
-      pts.push([x, y, z]);
-    }
-    const score = bad + Math.max(0, 1.9 - Math.abs(da)) * 25 + Math.max(0, Math.abs(da) - 4.2) * 15; if (!best || score < best.score) best = { score, pts };
-  }
-  let P = best.pts; for (let n = 0; n < 4; n++) P = P.map((p, i) => i && i < 60 ? p.map((v, j) => (P[i - 1][j] + v * 2 + P[i + 1][j]) / 4) : p); return P;
+function windowSpot(F, B) { // standing room in front of the glass
+  const w = B.room, h = windowHoles(F, true, w[3], w[0] + 1.2, F.roomAt(w[0] + 1.2, w[3] - 0.3), F.roomAt(w[0] + 1.2, w[3] + 0.3))[0], x = h ? h[0] + 0.62 : (w[0] + w[2]) / 2, z = w[3] - 0.5; return reachSpot(F, w, (X, Z) => dist2(X, Z, x, z)) || { x, z };
 }
 function wrapAng(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
-// t: seconds after the explosion
-const CHUCK = {
-  lie: { by: -0.8, T: -1.5, th: -1.54, sh: 0.05, ar: -0.12, el: -0.25, hd: 0.1, y: 0.555 }, jolt: { by: -0.8, T: -1.25, th: -1.6, sh: 0.2, ar: -0.4, el: -0.6, hd: 0.5, y: 0.555 },
-  sit: { by: -0.8, T: 0.12, th: -1.54, sh: 0.1, ar: 0.35, el: -0.2, hd: 0.05, y: 0.555 }, edge: { by: -0.27, T: 0.22, th: -1.5, sh: 1.4, ar: -0.25, el: -0.5, hd: -0.1, y: 0 }, up: { by: 0, T: 0, th: 0, sh: 0.04, ar: 0, el: -0.2, hd: 0, y: 0 },
-};
-function poseChuck(C, t) {
-  const E = (a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, K = CHUCK, B = C.B, P = G.player;
-  let a = K.lie, b = K.jolt, k = E(0.1, 0.35) * (1 - E(0.7, 1.4)); if (t >= 2.7) { a = K.lie; b = K.sit; k = E(2.7, 3.6); } if (t >= 3.9) { a = K.sit; b = K.edge; k = E(3.9, 4.8); } if (t >= 5.0) { a = K.edge; b = K.up; k = E(5.0, 5.9); }
-  const L = (f) => lerp(a[f], b[f], k), p = C.h.parts, g = C.h.group, foot = Math.atan2(B.d[0], B.d[1]), side = Math.atan2(C.s[0], C.s[1]), ex = B.x + C.s[0] * 0.5, ez = B.z + C.s[1] * 0.5, m = E(3.9, 4.8), u = E(5.0, 5.9);
-  g.position.set(lerp(lerp(B.x, ex, m), C.spot.x, u), L('y'), lerp(lerp(B.z, ez, m), C.spot.z, u)); g.rotation.y = lerpAngle(lerpAngle(foot, side, m), P.yaw + Math.PI, E(5.2, 6.2));
-  C.h.body.position.y = L('by'); p.torso.rotation.x = L('T') + (t < 2.7 ? Math.sin(t * 1.9) * 0.008 : 0); p.legL.rotation.x = L('th'); p.legR.rotation.x = L('th') * 0.97; p.kneeL.rotation.x = L('sh'); p.kneeR.rotation.x = L('sh') + 0.05;
-  p.armL.rotation.x = L('ar'); p.armR.rotation.x = L('ar') * 1.1; p.elbowL.rotation.x = L('el'); p.elbowR.rotation.x = L('el'); p.armL.rotation.z = lerp(-0.12, 0, u); p.armR.rotation.z = lerp(0.12, 0, u); p.head.rotation.x = L('hd'); p.head.rotation.y = Math.sin(clamp((t - 1.9) / 1.6, 0, 1) * Math.PI) * 0.5;
-}
-let _cq = null;
-function cineCam() { // runs instead of the first-person camera
-  const C = G.cine, P = G.player, cam = G.camera, t = Math.max(0, C.t - CINE_BLACK); _cq = _cq || [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  poseChuck(C, t); const E = (a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, k = E(2.4, 6.7), q = k * 60, i = Math.min(59, Math.floor(q)), a = C.path[i], b = C.path[i + 1], f = q - i, fw = [-Math.sin(P.yaw), -Math.cos(P.yaw)], z = E(6.7, CINE_END);
-  const pos = _cq[0].set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)), eye = _cq[1].set(P.x, EYE, P.z); pos.lerp(eye, z);
-  const look = _cq[2]; C.h.group.updateMatrixWorld(true); C.h.parts.head.localToWorld(look.set(0, 0.05, 0)); if (t < 2.7) { look.x = lerp(look.x, C.B.x, 0.7); look.z = lerp(look.z, C.B.z, 0.7); }
-  const w = E(5.4, 7.2); look.x = lerp(look.x, P.x + fw[0] * 3, w); look.z = lerp(look.z, P.z + fw[1] * 3, w); look.y = lerp(look.y, EYE, w);
-  const sh = t < 2.4 && C.t > CINE_BLACK ? Math.pow(1 - t / 2.4, 2) * 0.09 : 0; cam.position.set(pos.x + (Math.random() - 0.5) * sh, pos.y + (Math.random() - 0.5) * sh, pos.z + (Math.random() - 0.5) * sh);
-  const dx = look.x - pos.x, dy = look.y - pos.y, dz = look.z - pos.z; cam.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), sh * (Math.random() - 0.5) * 0.6, 'YXZ');
-  C.h.group.visible = !(z > 0 && pos.distanceTo(eye) < 0.42); const fov = lerp(62, G.settings.fov, z); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-}
-function updateCine(dt) {
-  const C = G.cine, t0 = C.t, now = performance.now(); C.t += Math.max(dt, Math.min(0.3, (now - (C.now || now)) / 1000)); C.now = now; const t = C.t - CINE_BLACK;
-  while (C.cue < CINE_CUES.length && C.t >= CINE_CUES[C.cue][0]) cineCue(CINE_CUES[C.cue++][1]);
-  if (t0 < CINE_BLACK && t >= 0) { bigBoom(); $('fade').style.opacity = 0; const l = G.firePool && G.firePool[0]; if (l) { const w = G.F.unitSpots['1313'].rect; C.fl = l; l.userData.busy = true; l.position.set(C.B.x, 1.9, w[3] - 0.25); } }
-  if (C.fl) { C.fl.intensity = Math.max(0, 26 * (1 - t / 1.7)) * (0.75 + Math.random() * 0.25); C.fl.distance = 11; if (t > 1.7) { cineFlashOff(C); } }
-  const at = (x, n, fn) => { if (C.stage === n && t >= x) { C.stage++; fn(); } };
-  at(0.5, 0, () => subtitle('', 'SATURDAY. 7:42 AM. UNIT 1313.', 1.6)); at(2.1, 1, () => { knockBurst(); subtitle(CYN, '"Hey! Chuck! Let me in!"', 3); }); at(4.3, 2, () => knockBurst()); at(6.3, 3, () => { knockBurst(); subtitle(CYN, KNOCK_LINES[0], 4); });
-  if (Input.pressed.Space || Input.pressed.Enter) { if (C.stage < 4) { if (t < 0) bigBoom(); subtitle(CYN, C.stage < 2 ? '"Hey! Chuck! Let me in!"' : KNOCK_LINES[0], 4); knockBurst(); G.knockN = C.stage < 2 ? 0 : 1; } else G.knockN = 1; endCine(); return; }
-  if (t >= CINE_END) { G.knockN = 1; endCine(); }
-}
-function cineFlashOff(C) { if (C.fl) { C.fl.intensity = 0; C.fl.distance = 8; C.fl.userData.busy = false; C.fl = null; } }
-function endCine(quiet) { // also when quitting halfway
-  const C = G.cine; if (!C) return; G.cine = null; cineFlashOff(C); if (C.h.group.parent) C.h.group.parent.remove(C.h.group); document.body.classList.remove('cine'); cineAudioStop();
-  $('fade').style.opacity = 0; G.camera.fov = G.settings.fov; G.camera.updateProjectionMatrix(); if (!quiet) { G.player.shake = 0; wakeUp(); }
-}
 function wakeUp() {
   const P = G.player; P.frozen = false; P.eyeY = EYE; P.pitch = 0; G.knockT = 3.4; setObjective('Answer the door. Your handgun is in the nightstand.');
   if (!Input.locked && !G.noLock) $('click-to-play').classList.remove('hidden');

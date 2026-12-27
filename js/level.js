@@ -211,6 +211,8 @@ function generateBuilding(seed) {
   }
   // hikers: 15% of the normie apartments. They look like any other, but there is camping gear and a flare gun in the closet
   { const l = B.list.filter((p) => p.tenant === 'normie' && !p.special), h = (p) => hashStr('hiker' + seed + p.id) % 1000; l.sort((p, q) => h(p) - h(q)); B.hikers = l.slice(0, Math.max(1, Math.round(l.length * 0.15))); for (const p of B.hikers) p.hiker = true; }
+  // computers: 60% of the two-bedroom apartments. Programmers and streamers always have one, so they come first
+  { const l = B.list.filter((p) => p.beds === 2), h = (p) => (['programmer', 'egirl'].includes(p.tenant) ? 0 : 1000) + hashStr('desk' + seed + p.id) % 1000; l.sort((p, q) => h(p) - h(q)); for (const p of l.slice(0, Math.round(l.length * 0.6))) p.desk = true; }
   B.gunApts = gunApts;
   return B;
 }
@@ -653,10 +655,11 @@ function cont(c, r, name, cat, y) {
 function inter(c, r, type, name, y) { const w = c.toW(r); c.F.interact.push({ type, name, x: (w[0] + w[2]) / 2, z: (w[1] + w[3]) / 2, y: y || 0.8, r: 0.3 }); }
 function put(c, zone, name, opt, pref) {
   const f = FURN[name]; if (!f || !zone) return null;
-  let w = f[0], d = f[1];
+  let w = opt && opt.w || f[0], d = f[1];
   c.nonBlock = NONBLOCK.has(name); c.freeStand = FREESTAND.has(name) && name !== 'table'; c.tall = TALL.has(name); c.flat = name === 'rug';
   let p;
   c.curZone = zone.r;
+  if (opt && opt.at) p = fitAt(c, opt.at, opt.e);
   if (name === 'chair' && c.lastDesk) p = frontOf(c, c.lastDesk, 0.55, 0.55, 0.02); // pulled up to the desk
   if (name === 'rug' && c.lastCouch) p = frontOf(c, c.lastCouch, 2.0, 1.4, 0.1, true); // rug in front of the couch, under the coffee table
   if (name === 'table' && c.lastCouch) { p = frontOf(c, c.lastCouch, 1.1, 0.6, 0.45); if (p) opt = Object.assign({ coffee: true }, opt); } // coffee table
@@ -677,6 +680,22 @@ function put(c, zone, name, opt, pref) {
   return p;
 }
 
+// a piece at one exact place (local rect r, back edge e), if it fits there
+function fitAt(c, r, e) {
+  r = backToWall(c, r, e, c.tall); if (!r || c.placed.some((p) => rOverlap(r, p, 0.02)) || c.reserved.some((p) => rOverlap(r, p)) || c.walk && !c.walk.ok(r)) return null; c.placed.push(r); return { r, e };
+}
+// a desk with a computer and a chair, for the two-bedroom homes that have one
+function putComputer(c) {
+  if (!c.plan.desk || c.lastDesk) return; const was = c.lastDesk, zs = c.zones.filter((z) => z.kind === 'bed').concat(c.zones.filter((z) => z.kind === 'living')); if (c.drng.chance(0.5)) zs.reverse();
+  c.bare = true; const o = { name: 'Computer Desk', col: c.drng.pick([0x3a2c22, 0x8a6a48, 0xc8a878, 0x4a4c50]) };
+  let z = zs.find((q) => put(c, q, 'desk', o)); if (!z) z = zs.find((q) => put(c, q, 'desk', Object.assign({ w: 1.15 }, o))); if (z) put(c, z, 'chair'); else c.lastDesk = was; c.bare = false;
+}
+// Chuck's bedroom is always laid out the same way: desk on the east wall, bed in the corner past it, the window left clear
+function chuckRoom(c, b) {
+  const r = b.r; c.reserved.push([r[0], r[3] - 1.85, r[2] - 1.62, r[3]]); c.bed = put(c, b, 'bed', { at: [r[2] - 1.58, r[3] - 2.05, r[2] - 0.08, r[3]], e: 'v1', blanket: 0x3a4a5a });
+  c.bare = true; c.desk = put(c, b, 'desk', { at: [r[2] - 0.7, r[3] - 3.72, r[2], r[3] - 2.22], e: 'u1', name: 'Computer Desk', mw: 0.66, mh: 0.38 }); c.chair = put(c, b, 'chair'); c.bare = false;
+}
+
 function* furnishUnit(c) {
   const t = c.tenant, rng = c.rng;
   const Z = (k) => c.zones.filter((z) => z.kind === k);
@@ -691,11 +710,13 @@ function* furnishUnit(c) {
     put(c, kitchen, 'oven', { clutter: t === 'egirl' });
     if (t === 'normie' && rng.chance(0.1)) put(c, kitchen, 'extinguisher'); // the one responsible tenant in the building
   }
+  if (t === 'foreigner') putComputer(c); // before the mattresses take every wall
   // ---- bedrooms ----
   for (const b of Z('bed')) {
     if (t === 'foreigner') { for (let i = 0; i < 3; i++) put(c, b, 'mattress'); put(c, b, 'trash'); }
     else if (t === 'student') { put(c, b, 'mattress'); }
     else if (t === 'bugman' && c.drng.chance(0.6)) c.bed = put(c, b, 'mattress');
+    else if (c.plan.tenant === 'player' && b === Z('bed').pop()) chuckRoom(c, b);
     else c.bed = put(c, b, 'bed', { messy: ['bugman', 'programmer', 'egirl'].includes(t), blanket: t === 'egirl' ? 0xff99cc : t === 'veteran' ? 0x3a4a5a : t === 'doctor' ? 0xe8e2d4 : undefined });
     if (t !== 'student') put(c, b, 'nightstand');
     if (t !== 'student' && t !== 'bugman') { const k = rng.chance(0.5) ? 'dresser' : 'wardrobe'; t === 'egirl' ? swapIn(c, b, k, 'vanity', 0.7) : put(c, b, k); } else swapIn(c, b, 'boxes', 'bins', t === 'bugman' ? 0.6 : 0, null, true);
@@ -720,7 +741,7 @@ function* furnishUnit(c) {
         put(c, living, 'studio', {}, ['v1', 'u0', 'u1']); put(c, living, 'chair', { col: 0xff88cc, kind: 'stream' }); swapIn(c, living, 'wardrobe', 'garments', 0.6, { shoes: true });
         break;
       case 'doctor':
-        put(c, living, 'couch', { col: 0xf0f0f0 }); put(c, living, 'rug', { col: 0xc8b890 }); if (c.drng.chance(0.3)) put(c, living, 'piano'); put(c, living, 'shelf', { name: 'Bookshelf', cat: 'special' }); swapIn(c, living, 'plant', 'desk', 0.6, { name: 'Desk', col: 0x4a2e1e }, true); put(c, living, 'plant'); put(c, living, 'table', { col: 0x3a2a1a }); put(c, living, 'tv');
+        put(c, living, 'couch', { col: 0xf0f0f0 }); put(c, living, 'rug', { col: 0xc8b890 }); if (c.drng.chance(0.3)) put(c, living, 'piano'); put(c, living, 'shelf', { name: 'Bookshelf', cat: 'special' }); swapIn(c, living, 'plant', 'desk', c.plan.beds === 2 ? 0 : 0.6, { name: 'Desk', col: 0x4a2e1e }, true); put(c, living, 'plant'); put(c, living, 'table', { col: 0x3a2a1a }); put(c, living, 'tv');
         break;
       case 'programmer':
         put(c, living, 'desk', { monitors: 3, screen: 0x3a8aff, name: 'Gaming Desk', cat: 'special' }); put(c, living, 'chair'); put(c, living, 'beanbag'); put(c, living, 'swordrack');
@@ -737,6 +758,7 @@ function* furnishUnit(c) {
     }
     c.spotsZ.push(freeSpot(c, living)); c.spotsZ.push(freeSpot(c, living)); c.spotsN.push(freeSpot(c, living));
   }
+  putComputer(c);
   if (kitchen) c.spotsZ.push(freeSpot(c, kitchen));
   // stains for foreigner units (decals)
   if (t === 'foreigner' || t === 'bugman') {
@@ -1117,6 +1139,7 @@ function makeDoor(F, o) {
   };
   door.ang = door.open ? Math.PI / 2 * 0.95 : 0;
   if (door.broken) { door.open = true; door.ang = Math.PI / 2 * 0.95; leaf.rotation.z = 0.15; }
+  if (d.kind === 'apt') peepHardware(pivot, horiz, len);
   if (d.kind === 'inner') meltDoor(pivot);
   pivot.rotation.y = door.ang * door.sign;
   F.doors.push(door);
