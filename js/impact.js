@@ -119,7 +119,7 @@ function hurtFrom(src) {
   let h = HURT.find((q) => q.src === src); if (!h) { const el = document.createElement('div'); el.className = 'hurt-arc'; $('hurt').appendChild(el); h = { src, el }; HURT.push(h); }
   h.x = src.x; h.z = src.z; h.t = 1.4;
 }
-function updateHurt(dt) {
+function updateHurt(dt) { updateDamage(dt);
   const P = G.player;
   for (let i = HURT.length - 1; i >= 0; i--) {
     const h = HURT[i]; h.t -= dt; if (h.t <= 0 || !P || P.hp <= 0) { h.el.remove(); HURT.splice(i, 1); continue; }

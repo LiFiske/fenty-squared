@@ -37,7 +37,7 @@ function startGrapple(F, e) {
   growl(e, 'attack', 1.3); Audio.on(e, () => { Audio.impact(1); }, { gain: 1.3 }); Audio.hurt(); makeNoise(P.x, P.z, 8); poseGrapple(0);
 }
 function updateGrapple(F, dt) { // runs instead of the normal player update
-  const g = G.grapple, e = g.e, P = G.player; g.t += dt; P.shake = Math.max(0, P.shake - dt * 3); P.stam = Math.min(100, P.stam + 3 * dt);
+  const g = G.grapple, e = g.e, P = G.player; g.t += dt; P.shake = Math.max(0, P.shake - dt * 3); P.stam = Math.min(100, P.stam + 3.3 * dt);
   if (e.dead || e.tumble || e.down || !ENT.list.includes(e)) { endGrapple(); return; } // somebody helped
   if (Input.pressed.Space) { g.hits++; g.jolt = 1; P.shake = Math.max(P.shake, 0.25); Audio.at(P.x, P.z, () => Audio.noise(0.12, 500 + Math.random() * 300, 1.2, 0.5, 0.1, 'bandpass'), { y: 1.2 }); }
   g.push = lerp(g.push, Math.min(1, g.hits / g.need), Math.min(1, dt * 8)); g.jolt = Math.max(0, g.jolt - dt * 6);

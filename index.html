@@ -4,9 +4,17 @@
 <meta charset="utf-8">
 <title>Fenty Squared</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
+<!-- worn print, for headings: ragged edges and ink that did not take (style.css) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="worn" x="-2%" y="-5%" width="104%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.6 0.09" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -13 0 0 0 9.5" result="gone"/><feComposite in="d" in2="gone" operator="in"/>
+  </filter>
+  <filter id="worn-small" x="-2%" y="-8%" width="104%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
 <div id="game"></div>
 
 <!-- ============ HUD ============ -->
@@ -113,43 +121,43 @@
 <div id="nothree" class="screen hidden"><h2>Couldn't load the 3D engine</h2><p>This game loads Three.js from the internet (cdn.jsdelivr.net). Check your connection and reload.</p></div>
 
 <!-- Game code (classic scripts share the global scope; Three.js arrives via the module below) -->
-<script src="js/core.js?v=146"></script>
-<script src="js/sound.js?v=146"></script>
-<script src="js/data.js?v=146"></script>
-<script src="js/items.js?v=146"></script>
-<script src="js/favors.js?v=146"></script>
-<script src="js/dialogue.js?v=146"></script>
-<script src="js/doortalk.js?v=146"></script>
-<script src="js/models.js?v=146"></script>
-<script src="js/heads.js?v=146"></script>
-<script src="js/ragdoll.js?v=146"></script>
-<script src="js/impact.js?v=146"></script>
-<script src="js/mood.js?v=146"></script>
-<script src="js/realism.js?v=146"></script>
-<script src="js/level.js?v=146"></script>
-<script src="js/stairs.js?v=146"></script>
-<script src="js/piles.js?v=146"></script>
-<script src="js/furniture.js?v=146"></script>
-<script src="js/decor.js?v=146"></script>
-<script src="js/world.js?v=146"></script>
-<script src="js/groundfix.js?v=146"></script>
-<script src="js/ground.js?v=146"></script>
-<script src="js/barricade.js?v=146"></script>
-<script src="js/entities.js?v=146"></script>
-<script src="js/fire.js?v=146"></script>
-<script src="js/events.js?v=146"></script>
-<script src="js/grapple.js?v=146"></script>
-<script src="js/peephole.js?v=146"></script>
-<script src="js/player.js?v=146"></script>
-<script src="js/melee.js?v=146"></script>
-<script src="js/samples.js?v=146"></script>
-<script src="js/ui.js?v=146"></script>
-<script src="js/news.js?v=146"></script>
-<script src="js/opening.js?v=146"></script>
-<script src="js/intro.js?v=146"></script>
-<script src="js/escape.js?v=146"></script>
-<script src="js/ladder.js?v=146"></script>
-<script src="js/main.js?v=146"></script>
+<script src="js/core.js?v=147"></script>
+<script src="js/sound.js?v=147"></script>
+<script src="js/data.js?v=147"></script>
+<script src="js/items.js?v=147"></script>
+<script src="js/favors.js?v=147"></script>
+<script src="js/dialogue.js?v=147"></script>
+<script src="js/doortalk.js?v=147"></script>
+<script src="js/models.js?v=147"></script>
+<script src="js/heads.js?v=147"></script>
+<script src="js/ragdoll.js?v=147"></script>
+<script src="js/impact.js?v=147"></script>
+<script src="js/mood.js?v=147"></script>
+<script src="js/realism.js?v=147"></script>
+<script src="js/level.js?v=147"></script>
+<script src="js/stairs.js?v=147"></script>
+<script src="js/piles.js?v=147"></script>
+<script src="js/furniture.js?v=147"></script>
+<script src="js/decor.js?v=147"></script>
+<script src="js/world.js?v=147"></script>
+<script src="js/groundfix.js?v=147"></script>
+<script src="js/ground.js?v=147"></script>
+<script src="js/barricade.js?v=147"></script>
+<script src="js/entities.js?v=147"></script>
+<script src="js/fire.js?v=147"></script>
+<script src="js/events.js?v=147"></script>
+<script src="js/grapple.js?v=147"></script>
+<script src="js/peephole.js?v=147"></script>
+<script src="js/player.js?v=147"></script>
+<script src="js/melee.js?v=147"></script>
+<script src="js/samples.js?v=147"></script>
+<script src="js/ui.js?v=147"></script>
+<script src="js/news.js?v=147"></script>
+<script src="js/opening.js?v=147"></script>
+<script src="js/intro.js?v=147"></script>
+<script src="js/escape.js?v=147"></script>
+<script src="js/ladder.js?v=147"></script>
+<script src="js/main.js?v=147"></script>
 <script type="module">
   import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
   window.THREE = THREE;

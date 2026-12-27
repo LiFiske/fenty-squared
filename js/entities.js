@@ -423,7 +423,7 @@ function updateZombie(F, e, dt, dp) {
       const door = F.doors.find((d) => d.col === r.door);
       if (door && !door.open) {
         e.bash += dt; e.moving = false;
-        if (e.bash > 0.7 * (hot ? HOT.bash : 1)) { e.bash = 0; if (!door.barr) door.hp -= 1; /* furniture behind it: they can knock all day */ e.kn = !e.kn; if (e.kn) Audio.door_(door, () => Audio.knock(), { gain: 1.5 }); /* heard on every other blow */ doorShake(door); if (door.barr) return; if (door.hp <= 0) breakDoor(F, door); }
+        if (e.bash > 0.7 * (hot ? HOT.bash : 1)) { e.bash = 0; door.hp -= door.barr ? 1 / BARR_TOUGH : 1; e.kn = !e.kn; if (e.kn) Audio.door_(door, () => Audio.knock(), { gain: 1.5 }); /* heard on every other blow */ doorShake(door); if (door.hp <= 0) { if (door.barr) breakBarricade(F, door); else breakDoor(F, door); } }
       }
     }
     if (e.state === 'idle' && Math.hypot(e.x - ox, e.z - oz) < spd * dt * 0.3) e.wanderT = 0;

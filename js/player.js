@@ -96,7 +96,7 @@ function updatePlayer(F, dt) {
   if (P.grounded && onFlight(F, P.x, P.z)) speed *= 0.78;
   if (G.drag) speed = G.drag.p.speed;
   P.sprinting = sprint;
-  if (sprint) { P.stam = Math.max(0, P.stam - (fxOn('caff') ? 13 : 20) * dt); runThrough(P); } else if (!(P.stamHold > 0)) P.stam = Math.min(100, P.stam + (moving ? 6 : 11) * (fxOn('caff') ? 2 : 1) * (P.stam < STAM.low ? STAM.slow : 1) * dt);
+  if (sprint) { P.stam = Math.max(0, P.stam - (fxOn('caff') ? 13 : 20) * dt); runThrough(P); } else if (!(P.stamHold > 0)) P.stam = Math.min(100, P.stam + (moving ? 6.6 : 12.1) * (fxOn('caff') ? 2 : 1) * (P.stam < STAM.low ? STAM.slow : 1) * dt);
   P.stamHold = Math.max(0, (P.stamHold || 0) - dt); if (controllable) catchBreath(P, dt);
   if (moving) {
     const l = Math.hypot(fx, fz); fx /= l; fz /= l;
@@ -160,7 +160,7 @@ function updatePlayer(F, dt) {
 }
 
 // A swing holds your breath for a moment; below 70 % you recover at half speed and can hear it. The lower, the faster and louder.
-const STAM = { hold: 0.5, low: 70, slow: 0.5 };
+const STAM = { hold: 0.45, low: 70, slow: 0.5 };
 function catchBreath(P, dt) {
   if (P.stam >= STAM.low) { P.brT = Math.min(P.brT || 0, 0.25); P.brOut = false; return; }
   P.brT = (P.brT || 0) - dt; if (P.brT > 0) return;
@@ -438,7 +438,8 @@ function damagePlayer(dmg, src, silent) {
   if (G.drag) dropPiece(G.F);
   if (isAlly(src)) return;
   dmg = soakDamage(dmg); P.hp -= dmg; P.lastHurt = G.time;
-  if (!silent || Math.random() < 0.1) { Audio.hurt(); P.shake = 0.5; flashDamage(); hurtFrom(src); }
+  if (silent) flashDamage(1); else flashDamage(dmg);
+  if (!silent || Math.random() < 0.1) { Audio.hurt(); P.shake = 0.5; hurtFrom(src); }
   if (P.search) { P.search = null; showProgress(null); }
   if (P.hp <= 0 && !tryRevive()) { P.hp = 0; playerDied(src); }
   updateHud();

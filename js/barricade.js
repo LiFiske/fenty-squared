@@ -10,7 +10,8 @@
 
 // zombie blows (one every 0.7 s each) a door takes; the player's kicks are 3-10 per door whatever the kind
 const DOOR_HP = { apt: 65, stair: 90, room: 50, inner: 32 };
-const CHOPS_DOOR = 3, CHOPS_BARR = 8;
+// furniture behind a door makes it take three times as much of anything: zombies, kicks, hatchet, crowbar
+const BARR_TOUGH = 3, CHOPS_DOOR = 3, CHOPS_BARR = CHOPS_DOOR * BARR_TOUGH, PRIES = 3;
 // speed: how fast you can drag it
 const MOVABLE = {
   fridge: { label: 'fridge', speed: 1.5 }, couch: { label: 'couch', speed: 1.7 }, dresser: { label: 'dresser', speed: 1.9 },
@@ -265,7 +266,7 @@ function onPieceSide(d) { return sideOf(d, G.player.x, G.player.z) === sideOf(d,
 function barrPrompt(d, name) {
   if (onPieceSide(d)) return `<span class="sub">${name} — barricaded with the ${d.barr.label}</span>`;
   const w = whoIsBehind(G.F, d), hasAx = invCount('hatchet') > 0;
-  return (w ? `<span class="key">E</span>Talk through the door of ${name}` : `<span class="sub">${name}</span>`) + `<span class="sub">Barricaded from the inside${w ? '. Someone is inside.' : ''}${hasAx ? ' <b>Hatchet</b> to chop through' : ' You would need a hatchet.'}</span>`;
+  return (w ? `<span class="key">E</span>Talk through the door of ${name}` : `<span class="sub">${name}</span>`) + `<span class="sub">Barricaded from the inside${w ? '. Someone is inside.' : ''}${hasAx ? ' <b>Hatchet</b> to chop through' : ' It will take a lot to break through.'}</span>`;
 }
 function useBarricaded(F, d) {
   if (onPieceSide(d)) { logMsg(`The ${d.barr.label} is in the way. Look at it and press G to drag it.`, 'info'); return; }
@@ -278,7 +279,9 @@ function kickBarricade(F, d) {
   doorShake(d);
   const w = whoIsBehind(F, d);
   if (w && G.time > (w.kickMad || 0)) { w.kickMad = G.time + 8; w.mood = Math.max(-3, (w.mood || 0) - 1); subtitle('', DOOR_TALK[w.type].kicked, 3.5); }
-  else logMsg('The door does not move at all. Something heavy is behind it. A hatchet might do it.', 'info');
+  if (onPieceSide(d)) { logMsg(`The ${d.barr.label} is in the way. Look at it and press G to drag it.`, 'info'); return; }
+  d.hp -= d.maxhp / (d.kicks * BARR_TOUGH) + 1e-6; const left = d.hp / d.maxhp; if (left <= 0) { chopThrough(F, d, w, 'kick'); return; }
+  saveDoor(F, d); logMsg(left > 0.66 ? 'It barely moves. Something heavy is behind it.' : left > 0.33 ? 'The frame is cracking. Whatever is behind it is still holding.' : 'It is starting to give.', 'info');
 }
 function doorAhead(F, reach) {
   const P = G.player, f = [-Math.sin(P.yaw), -Math.cos(P.yaw)]; let best = null, bd = 1e9;
@@ -296,8 +299,8 @@ function doorAhead(F, reach) {
 function meleeDoor(F, it, n = 1) { // n: a heavy blow counts twice, and wears twice
   const d = doorAhead(F, it.range); if (!d) return false;
   const P = G.player, s = P.weapon; P.shake = 0.25; Audio.thud();
-  if (s && s.id === 'crowbar' && d.locked && !d.barr && !d.open) { doorShake(d); Audio.clang(); makeNoise(d.cx, d.cz, 10); d.pry = (d.pry || 0) + n; if (d.pry >= 3) { breakDoor(F, d); logMsg('The crowbar pops the lock.', 'good'); } else logMsg('The frame creaks. Keep prying.', 'info'); return true; }
-  if (!s || s.id !== 'hatchet') { if (d.barr && G.time > (G.axHint || 0)) { G.axHint = G.time + 6; logMsg('That is not getting through a barricade. A hatchet would.', 'info'); } return true; }
+  if (s && s.id === 'crowbar' && (d.locked || d.barr) && !d.open) { doorShake(d); Audio.clang(); makeNoise(d.cx, d.cz, 10); d.pry = (d.pry || 0) + n; if (d.pry >= PRIES * (d.barr ? BARR_TOUGH : 1)) { if (d.barr) chopThrough(F, d, whoIsBehind(F, d), 'pry'); else { breakDoor(F, d); logMsg('The crowbar pops the lock.', 'good'); } } else logMsg('The frame creaks. Keep prying.', 'info'); return true; }
+  if (!s || s.id !== 'hatchet') { if (d.barr && G.time > (G.axHint || 0)) { G.axHint = G.time + 6; logMsg('That is not getting through a barricade. Kick it, or use a hatchet or a crowbar.', 'info'); } return true; }
   if (!Audio.play('wood_break', { gain: 0.75 })) Audio.noise(0.14, 1500, 2, 0.6, 0.12, 'bandpass'); Audio.knock(); makeNoise(d.cx, d.cz, 14); doorShake(d);
   s.dur = (s.dur === undefined ? it.dur : s.dur) - n;
   d.chop = (d.chop || 0) + n; const need = d.barr ? CHOPS_BARR : CHOPS_DOOR;
@@ -311,9 +314,11 @@ function meleeDoor(F, it, n = 1) { // n: a heavy blow counts twice, and wears tw
   if (s.dur <= 0) { logMsg('Your ' + it.name + ' broke!', 'bad'); removeStack(s); }
   return true;
 }
-function chopThrough(F, d, npc) {
-  const p = d.barr; clearBarricade(F, d, false); breakDoor(F, d);
-  logMsg(`You hack through the door and shoulder the ${p.label} out of the way.`, 'good');
+// whatever was holding it is shoved aside with the door
+function breakBarricade(F, d) { clearBarricade(F, d, false); breakDoor(F, d); }
+function chopThrough(F, d, npc, how) {
+  const p = d.barr; breakBarricade(F, d);
+  logMsg(`You ${how === 'kick' ? 'kick in' : how === 'pry' ? 'pry open' : 'hack through'} the door and shoulder the ${p.label} out of the way.`, 'good');
   if (npc) {
     npc.mood = Math.max(-3, (npc.mood || 0) - 3); npc.hiding = false;
     if (Math.random() < 0.3) applyFx('hostile', npc);

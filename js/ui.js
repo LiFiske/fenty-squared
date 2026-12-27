@@ -22,7 +22,14 @@ function showProgress(label, f) {
 }
 let _hmT = null;
 function hitMarker(head, kill) { const h = $('hitmarker'); h.className = 'show' + (head ? ' head' : '') + (kill ? ' kill' : ''); clearTimeout(_hmT); _hmT = setTimeout(() => (h.className = ''), kill ? 190 : 90); }
-function flashDamage() { const d = $('damage'); d.style.transition = 'none'; d.style.opacity = 1; requestAnimationFrame(() => { d.style.transition = 'opacity 0.6s'; d.style.opacity = G.player.hp < 30 ? 0.5 : 0; }); }
+// red closing in from every edge when you are hurt: harder hits are stronger, it holds for a moment, then drains away. Below 30 health some of it stays and throbs
+let _red = 0, _redHold = 0, _redShown = -1;
+function flashDamage(dmg = 10) { _red = Math.max(_red, clamp(0.62 + dmg * 0.022, 0, 1)); _redHold = Math.max(_redHold, 0.16); }
+function updateDamage(dt) {
+  const P = G.player, low = P && P.hp > 0 && P.hp < 30 ? (1 - P.hp / 30) * 0.22 + 0.2 + Math.sin(G.time * 4.2) * 0.07 : 0;
+  if (_redHold > 0) _redHold -= dt; else _red = Math.max(0, _red - dt * (0.5 + _red * 0.9));
+  const o = Math.round(Math.max(_red, low) * 50) / 50; if (o !== _redShown) { _redShown = o; $('damage').style.opacity = o; }
+}
 
 let _hudSlots = '';
 function updateHud(full) {
@@ -260,7 +267,7 @@ function panelKey(code) {
 const CONTROLS_HTML = `<h3>CONTROLS</h3><table>
 <tr><td>W A S D</td><td>Move</td></tr><tr><td>Mouse</td><td>Look around (360°)</td></tr><tr><td>Space</td><td>Jump (you can hop onto beds and tables). At a balcony railing: climb over. The fall will kill you</td></tr>
 <tr><td>Shift</td><td>Sprint (noisy). Running into zombies costs stamina, each one</td></tr><tr><td>L / N</td><td>Flashlight / night vision (once you find a monocular)</td></tr><tr><td>C</td><td>Sneak on / off (sprinting also ends it): silent, and zombies must be about three times closer to notice you. Steadier aim too</td></tr>
-<tr><td>Left Click</td><td>Punch / Swing / Fire / Throw. Keep clicking for a three-hit combo</td></tr><tr><td>Left Click (hold)</td><td>Melee: wind up a heavy attack, let go to strike. At full charge: double damage, 1.5 times the stamina, twice the wear on the weapon</td></tr><tr><td>R</td><td>Load your fullest magazine (or shells). A half-empty magazine goes back in your pocket</td></tr><tr><td>F</td><td>Kick: sends one zombie flying into whoever is behind it (half your stamina), breaks a locked door in 3 to 10 kicks</td></tr>
+<tr><td>Left Click</td><td>Punch / Swing / Fire / Throw. Keep clicking for a three-hit combo</td></tr><tr><td>Left Click (hold)</td><td>Melee: wind up a heavy attack, let go to strike. At full charge: double damage, 1.5 times the stamina, twice the wear on the weapon</td></tr><tr><td>R</td><td>Load your fullest magazine (or shells). A half-empty magazine goes back in your pocket</td></tr><tr><td>F</td><td>Kick: sends one zombie flying into whoever is behind it (half your stamina), breaks a locked door in 3 to 10 kicks, or three times as many if it is barricaded</td></tr>
 <tr><td>G</td><td>Drag big furniture / let go of it. Let go in front of a door to barricade it</td></tr>
 <tr><td>Q</td><td>Shove: one with bare hands, a row of up to 5 with a broom, bat or long gun</td></tr><tr><td>E</td><td>Interact · Search · Talk · Doors</td></tr><tr><td>1-9 / Wheel</td><td>Switch weapon</td></tr>
 <tr><td>V</td><td>Look through the peephole of a closed front door, from either side</td></tr><tr><td>I / Tab</td><td>Inventory</td></tr><tr><td>L</td><td>Flashlight. Dark and smoke hide you; the light gives you away</td></tr><tr><td>Esc</td><td>Menu</td></tr></table>`;

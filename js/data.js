@@ -26,7 +26,7 @@ const ITEMS = {
   fire_extinguisher:{ name: 'Fire Extinguisher', cat: 'melee', dmg: 30, range: 1.7, rate: 0.85, stam: 16, dur: 40, knock: 3, model: 'ext', color: 0xcc2222 },
   dumbbell:       { name: 'Dumbbell', cat: 'melee', dmg: 28, range: 1.5, rate: 0.7, stam: 14, dur: 999, knock: 2, model: 'club', color: 0x333333 },
   pool_cue:       { name: 'Pool Cue', cat: 'melee', dmg: 15, range: 2.5, rate: 0.55, stam: 7, dur: 25, knock: 2, model: 'club', color: 0xc8a060 },
-  hatchet:        { name: 'Hatchet', cat: 'melee', dmg: 36, range: 1.75, rate: 0.62, stam: 10, dur: 90, knock: 1.2, model: 'hatchet', color: 0xb8bcc0, desc: 'Chops through barricaded doors.' },
+  hatchet:        { name: 'Hatchet', cat: 'melee', dmg: 36, range: 1.75, rate: 0.62, stam: 10, dur: 90, knock: 1.2, model: 'hatchet', color: 0xb8bcc0, desc: 'Chops through doors, barricaded ones too.' },
   broom:          { name: 'Broom', cat: 'melee', dmg: 6, range: 2.3, rate: 0.5, stam: 5, dur: 30, knock: 2.5, model: 'club', color: 0xd0b060 },
   // ---- guns ----
   handgun:        { name: 'Handgun', cat: 'gun', ammo: 'ammo_9mm', mag: 15, dmg: 34, rate: 0.17, spread: 0.012, reload: 1.4, noise: 30, pellets: 1, model: 'pistol' },
@@ -157,7 +157,7 @@ const TIPS = [
   'Throw something to make noise where you are not.',
   'Kick (F) breaks locked doors in three to ten kicks. Bedroom and bathroom doors take about half as many.',
   'Drag furniture with G. Leave it in front of a door to barricade it.',
-  'A hatchet gets through a barricaded door.',
+  'A barricaded door can be broken down, but it takes three times as long. The same goes for yours.',
   'A stair barricade needs at least three pieces to block the way. Everything you move ends up on the other flight.',
   'If someone barricaded their door, try talking to them through it.',
   'People who do not trust you will ask for something first. Your inventory lists who asked for what.',
