@@ -1,0 +1,26 @@
+Sound effects used by the game, all from OpenGameArt.org. Trimmed, levelled and mixed for the game.
+The files are also packed in assets/bundle for opening index.html directly. After changing a file, run: node tools/bundle.js
+
+Gunshots: "Gunshot Sounds" by Vincent Sevedge (Tabasco). Listed as CC0 on its page, but the text file in the archive says
+Creative Commons Attribution 3.0 (http://creativecommons.org/licenses/by/3.0/), so keep this credit with the game.
+  https://opengameart.org/content/gunshot-sounds
+
+CC0 (public domain), no credit required:
+  https://opengameart.org/content/handgun-reload-sound-effect
+  https://opengameart.org/content/shotgun-reload-sound-effects
+  https://opengameart.org/content/gun-reload-sounds
+  https://opengameart.org/content/zombies-sound-pack
+  https://opengameart.org/content/undead-moans
+  https://opengameart.org/content/zombie-moans
+  https://opengameart.org/content/37-hitspunches
+  https://opengameart.org/content/swishes-sound-pack
+  https://opengameart.org/content/8-wet-squish-slurp-impacts
+  https://opengameart.org/content/female-scream-1
+  https://opengameart.org/content/door-open-door-close-set
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+  https://opengameart.org/content/100-cc0-sfx
+  https://opengameart.org/content/100-cc0-sfx-2
+  https://opengameart.org/content/glass-break
+  https://opengameart.org/content/elevatordoor
+  https://opengameart.org/content/elevator-ding

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fenty²</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css?v=14">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="charge"></div>
+  <div id="hitmarker"></div>
+  <div id="prompt"></div>
+  <div id="progress" class="hidden"><div id="progress-label">Searching...</div><div id="progress-bar"><div id="progress-fill"></div></div></div>
+  <div id="stats">
+    <div class="stat"><span class="lbl">HEALTH</span><div class="bar"><div id="hp-fill"></div></div><span id="hp-num">100</span></div>
+    <div class="stat"><span class="lbl">STAMINA</span><div class="bar stam"><div id="st-fill"></div></div></div>
+  </div>
+  <div id="weapon"><div id="wpn-name">FISTS</div><div id="wpn-ammo"></div><div id="wpn-slots"></div></div>
+  <div id="floor-ind">FLOOR 13</div>
+  <div id="objective"></div>
+  <div id="party"></div>
+  <div id="log"></div>
+  <div id="subtitle"></div>
+  <div id="damage"></div>
+  <div id="hurt"></div>
+  <div id="flash"></div>
+</div>
+
+<div id="grapple-key"><b>SPACE</b></div>
+<div id="cine-skip">SPACE to skip</div>
+
+<!-- ============ TITLE ============ -->
+<div id="screen-title" class="screen">
+  <div class="title-wrap">
+    <div class="title-sub" id="title-sub"></div>
+    <h1>FENTY<span><sup>2</sup></span></h1>
+    <div class="menu">
+      <button data-act="new">NEW GAME</button>
+      <button data-act="controls">CONTROLS</button>
+      <button data-act="about">ABOUT</button>
+    </div>
+    <div class="fine">Requires a mouse & keyboard. Click the game to capture the mouse.</div>
+  </div>
+  <div id="title-pop" class="pop hidden"></div>
+</div>
+
+<!-- ============ CHARACTER SELECT ============ -->
+<div id="screen-char" class="screen hidden">
+  <h2>CHOOSE YOUR TENANT</h2>
+  <div id="char-grid"></div>
+  <div id="char-info"></div>
+  <div class="menu row">
+    <button data-act="back">BACK</button>
+    <button data-act="start" id="btn-start">MOVE IN</button>
+  </div>
+</div>
+
+<!-- ============ PANELS ============ -->
+<div id="panel-inv" class="panel hidden">
+  <div class="panel-head"><span>INVENTORY</span><span id="inv-cap"></span><button class="x" data-close>✕</button></div>
+  <div class="inv-body">
+    <div id="inv-list"></div>
+    <div id="inv-detail"></div>
+  </div>
+</div>
+
+<div id="panel-loot" class="panel hidden">
+  <div class="panel-head"><span id="loot-title">CONTAINER</span><button class="x" data-close>✕</button></div>
+  <div id="loot-list"></div>
+  <div class="menu row"><button id="loot-all">TAKE ALL (E)</button><button data-close>CLOSE</button></div>
+</div>
+
+<div id="panel-dialog" class="panel hidden">
+  <div id="dlg-head"><span id="dlg-name"></span><span id="dlg-disp"></span></div>
+  <div id="dlg-text"></div>
+  <div id="dlg-opts"></div>
+</div>
+
+<div id="panel-choice" class="panel hidden">
+  <div id="choice-text"></div>
+  <div id="choice-opts"></div>
+</div>
+
+<div id="screen-pause" class="screen dim hidden">
+  <h2>PAUSED</h2>
+  <div class="menu">
+    <button data-act="resume">RESUME</button>
+    <button data-act="controls">CONTROLS</button>
+    <button data-act="settings">SETTINGS</button>
+    <button data-act="quit">QUIT TO TITLE</button>
+  </div>
+  <div id="pause-pop" class="pop hidden"></div>
+</div>
+
+<div id="screen-dead" class="screen dim hidden">
+  <h2 class="red">YOU DIED</h2>
+  <div id="dead-text"></div>
+  <div class="menu row"><button data-act="retry">RESTART FLOOR</button><button data-act="quit">QUIT TO TITLE</button></div>
+</div>
+
+<div id="screen-win" class="screen dim hidden">
+  <h2>YOU ESCAPED</h2>
+  <div id="win-text"></div>
+  <div class="menu row"><button data-act="quit">BACK TO TITLE</button></div>
+</div>
+
+<div id="click-to-play" class="hidden">CLICK TO CONTINUE</div>
+<div id="peephole" class="hidden"></div>
+<div id="fade"></div>
+<div id="loading" class="screen hidden"><div id="loading-text">Loading...</div><div id="loading-tip"></div></div>
+<div id="nothree" class="screen hidden"><h2>Couldn't load the 3D engine</h2><p>This game loads Three.js from the internet (cdn.jsdelivr.net). Check your connection and reload.</p></div>
+
+<!-- Game code (classic scripts share the global scope; Three.js arrives via the module below) -->
+<script src="js/core.js?v=133"></script>
+<script src="js/sound.js?v=133"></script>
+<script src="js/data.js?v=133"></script>
+<script src="js/items.js?v=133"></script>
+<script src="js/dialogue.js?v=133"></script>
+<script src="js/doortalk.js?v=133"></script>
+<script src="js/models.js?v=133"></script>
+<script src="js/heads.js?v=133"></script>
+<script src="js/ragdoll.js?v=133"></script>
+<script src="js/impact.js?v=133"></script>
+<script src="js/mood.js?v=133"></script>
+<script src="js/realism.js?v=133"></script>
+<script src="js/level.js?v=133"></script>
+<script src="js/stairs.js?v=133"></script>
+<script src="js/piles.js?v=133"></script>
+<script src="js/furniture.js?v=133"></script>
+<script src="js/decor.js?v=133"></script>
+<script src="js/world.js?v=133"></script>
+<script src="js/groundfix.js?v=133"></script>
+<script src="js/ground.js?v=133"></script>
+<script src="js/barricade.js?v=133"></script>
+<script src="js/entities.js?v=133"></script>
+<script src="js/fire.js?v=133"></script>
+<script src="js/grapple.js?v=133"></script>
+<script src="js/player.js?v=133"></script>
+<script src="js/melee.js?v=133"></script>
+<script src="js/samples.js?v=133"></script>
+<script src="js/ui.js?v=133"></script>
+<script src="js/intro.js?v=133"></script>
+<script src="js/escape.js?v=133"></script>
+<script src="js/main.js?v=133"></script>
+<script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+  window.THREE = THREE;
+  window.dispatchEvent(new Event('three-ready'));
+</script>
+<script>
+  setTimeout(function(){ if(!window.THREE){ document.getElementById('nothree').classList.remove('hidden'); } }, 9000);
+</script>
+</body>
+</html>
