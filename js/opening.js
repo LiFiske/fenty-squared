@@ -3,7 +3,7 @@
 //  OPENING SCENE. Chuck at the computer, five news stories, an explosion, a helicopter going down outside his window.
 //  Then you are Chuck, and Cynthia is at the door (intro.js).
 //  A list of shots. angle: Chuck from somewhere new as he clicks. read: over his shoulder, then square on the screen, scrolling.
-//  Left click goes to the next story, Space skips the scene.
+//  The clicks are Chuck's: the scene plays by itself. Space skips it.
 // ============================================================
 const readTime = (i) => clamp(newsWords(NEWS[i]) / 4.1 + 2.5, 14, 32);
 function shotList() {
@@ -14,7 +14,7 @@ function startCine(spot) {
   const F = G.F, A = F.playerApt, k = A.toW(A.desk.r), h = makeHumanoid(Object.assign(looksFor('chuck', true, new RNG(11), false), { moveEyes: true })); F.dyn.add(h.group); newsInit(); _news.tabs = []; _news.cur = [1500, 560]; newsOpen(0); clearWreck();
   G.cine = { n: 0, q: 0, h, spot, yaw: G.player.yaw, seat: { x: k[0] - 0.36, z: (k[1] + k[3]) / 2 }, scr: { x: k[2] - 0.185, y: 1.0425, z: (k[1] + k[3]) / 2 }, shots: shotList(), press: 0, tick: -1, noise: 4 };
   const l = G.firePool && G.firePool[0]; if (l) { G.cine.fl = l; l.userData.busy = true; } // light from the screen, later the flash
-  $('fade').style.opacity = 1; document.body.classList.add('cine'); $('cine-skip').textContent = 'CLICK for the next story · SPACE to skip'; $('click-to-play').classList.add('hidden'); cineAudio(); poseChuck(G.cine);
+  $('fade').style.opacity = 1; document.body.classList.add('cine'); $('cine-skip').textContent = 'SPACE to skip'; $('click-to-play').classList.add('hidden'); cineAudio(); poseChuck(G.cine);
 }
 const cineEase = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 
@@ -63,7 +63,6 @@ function cineNext(C) { C.n++; C.q = 0; C.done = 0; C.stage = 0; }
 function updateCine(dt) {
   const C = G.cine, P = G.player, now = performance.now(), step = Math.max(dt, Math.min(0.3, (now - (C.now || now)) / 1000)); C.now = now; C.q += step; C.press = Math.max(0, C.press - step); P.yaw = C.yaw; P.pitch = C.pitch || 0; P.x = C.spot.x; P.z = C.spot.z;
   if (Input.pressed.Space || Input.pressed.Enter) { cineSkip(C); return; } let s = C.shots[C.n];
-  if (Input.mouseClicked && (C.n || C.q > 0.6) && ['angle', 'read', 'eyes'].includes(s.k)) { for (const [, pg] of s.clicks || []) if (_news.page !== pg) newsOpen(pg); cineNext(C); while (C.shots[C.n].k === 'read' && s.k === 'read') cineNext(C); if (C.shots[C.n].k === 'boom') cineBoom(C); s = C.shots[C.n]; }
   if (C.q >= s.d) { if (C.n === C.shots.length - 1) { G.knockN = 1; endCine(); return; } cineNext(C); s = C.shots[C.n]; if (s.k === 'boom') cineBoom(C); }
   if (C.n === 0 && !C.lit && C.q > 0.25) { C.lit = true; $('fade').style.transition = 'opacity 1.6s'; $('fade').style.opacity = 0; }
   if (C.n === 0 && C.stage !== 1 && C.q > 1.2) { C.stage = 1; subtitle('', 'SATURDAY. 7:42 AM. UNIT 1313.', 2.4); }
