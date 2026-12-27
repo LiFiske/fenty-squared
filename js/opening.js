@@ -5,14 +5,14 @@
 //  A list of shots. angle: Chuck from somewhere new as he clicks. read: over his shoulder, then square on the screen, scrolling.
 //  The clicks are Chuck's: the scene plays by itself. Space skips it.
 // ============================================================
-const readTime = (i) => clamp(newsWords(NEWS[i]) / 4.1 + 2.5, 14, 32);
+// About 44 seconds from the first picture to the explosion.
 function shotList() {
-  const L = []; NEWS.forEach((s, i) => { L.push({ k: 'angle', i, a: i, d: i === 0 ? 4 : i === 2 ? 3.7 : 2.7, clicks: i === 0 ? [] : i === 2 ? [[0.9, 'home'], [2.5, 2]] : [[1.2, i]] }); L.push({ k: 'read', i, d: readTime(i) + 2.4 }); });
-  L.push({ k: 'eyes', d: 4.6 }, { k: 'boom', d: 1.5 }, { k: 'run', d: 1.9 }, { k: 'window', d: 8.2 }); return L;
+  const L = []; NEWS.forEach((s, i) => { L.push({ k: 'angle', i, a: i, d: i === 0 ? 2.1 : i === 2 ? 1.8 : 1.3, clicks: i === 0 ? [] : i === 2 ? [[0.35, 'home'], [1.25, 2]] : [[0.55, i]] }); L.push({ k: 'read', i, d: i === 4 ? 7.2 : 6.6 }); });
+  L.push({ k: 'eyes', d: 2.9 }, { k: 'boom', d: 1.5 }, { k: 'run', d: 1.9 }, { k: 'window', d: 8.2 }); return L;
 }
 function startCine(spot) {
-  const F = G.F, A = F.playerApt, k = A.toW(A.desk.r), h = makeHumanoid(Object.assign(looksFor('chuck', true, new RNG(11), false), { moveEyes: true })); F.dyn.add(h.group); newsInit(); _news.tabs = []; _news.cur = [1500, 560]; newsOpen(0); clearWreck();
-  G.cine = { n: 0, q: 0, h, spot, yaw: G.player.yaw, seat: { x: k[0] - 0.36, z: (k[1] + k[3]) / 2 }, scr: { x: k[2] - 0.185, y: 1.0425, z: (k[1] + k[3]) / 2 }, shots: shotList(), press: 0, tick: -1, noise: 4 };
+  const F = G.F, A = F.playerApt, k = A.toW(A.desk.r), h = makeHumanoid(Object.assign(looksFor('chuck', true, new RNG(11), false), { moveEyes: true })); F.dyn.add(h.group); newsRoll(); _news.tabs = []; _news.cur = [1500, 560]; newsOpen(0); clearWreck();
+  G.cine = { n: 0, q: 0, h, spot, yaw: G.player.yaw, seat: { x: k[0] - 0.36, z: (k[1] + k[3]) / 2 }, scr: { x: k[2] - 0.185, y: 1.0425, z: (k[1] + k[3]) / 2 }, shots: shotList(), press: 0, tick: -1, noise: 0.9 };
   const l = G.firePool && G.firePool[0]; if (l) { G.cine.fl = l; l.userData.busy = true; } // light from the screen, later the flash
   $('fade').style.opacity = 1; document.body.classList.add('cine'); $('cine-skip').textContent = 'SPACE to skip'; $('click-to-play').classList.add('hidden'); cineAudio(); poseChuck(G.cine);
 }
@@ -48,7 +48,7 @@ function cineCam() {
     else if (s.a === 3) { at(0.62, lerp(0.86, 0.8, k), 0.93); look.set(S.x + 0.33, 0.9, S.z + 0.2); look.lerp(head, 0.3 * k + 0.12); fov = 50; } // low on the desk: his hand on the mouse
     else { at(0.78, lerp(-0.42, -0.34, k), 1.36); fov = 40; look.y -= 0.03; } // beside the monitor, looking at him
   } else if (s.k === 'read') { // behind his right shoulder, then past it until the screen fills the view
-    const u = cineEase(q, 1.1, 2.4), hf = Math.tan(20 * Math.PI / 180), d = Math.max(0.355 / 2 / hf, 0.636 / 2 / hf / cam.aspect) * 1.045; at(lerp(-0.62, -0.5, cineEase(q, 0, 1.4)), lerp(0.42, 0.36, cineEase(q, 0, 1.4)), 1.42); pos.lerp(V[3].set(R.x - d, R.y, R.z), u); pos.z += Math.sin(u * Math.PI) * 0.12; look.set(R.x, R.y, R.z); fov = lerp(46, 40, u); show = u < 0.42;
+    const u = cineEase(q, 0.5, 1.35), hf = Math.tan(20 * Math.PI / 180), d = Math.max(0.355 / 2 / hf, 0.636 / 2 / hf / cam.aspect) * 1.045; at(lerp(-0.62, -0.5, cineEase(q, 0, 1.4)), lerp(0.42, 0.36, cineEase(q, 0, 1.4)), 1.42); pos.lerp(V[3].set(R.x - d, R.y, R.z), u); pos.z += Math.sin(u * Math.PI) * 0.12; look.set(R.x, R.y, R.z); fov = lerp(46, 40, u); show = u < 0.42;
   } else if (s.k === 'eyes') { pos.copy(head); pos.x += 0.33; pos.y += 0.012; pos.z += lerp(-0.03, 0.03, k); look.y -= 0.018; fov = lerp(18, 16.5, k); }
   else if (s.k === 'boom') { at(0.72, -0.5, 1.4); fov = 46; look.z += 0.1; sh = Math.pow(1 - k, 2) * 0.07; }
   else if (s.k === 'run') { pos.set(S.x - 0.55, 1.5, S.z - 1.75); look.y -= 0.25; look.lerp(V[3].set(C.spot.x, 1.3, C.spot.z), 0.35); fov = 58; sh = 0.006; }
@@ -58,22 +58,23 @@ function cineCam() {
 }
 
 // ---------------- what happens when ----------------
+function cineHush() { return !!G.cine && !(_wreck && _wreck.down); } // nothing in the building makes a sound before the crash (sound.js)
 function mouseClick() { G.cine.press = 0.18; Audio.play('dry', { gain: 0.9, rate: 1.5 }) || Audio.click(); }
 function cineNext(C) { C.n++; C.q = 0; C.done = 0; C.stage = 0; }
 function updateCine(dt) {
   const C = G.cine, P = G.player, now = performance.now(), step = Math.max(dt, Math.min(0.3, (now - (C.now || now)) / 1000)); C.now = now; C.q += step; C.press = Math.max(0, C.press - step); P.yaw = C.yaw; P.pitch = C.pitch || 0; P.x = C.spot.x; P.z = C.spot.z;
   if (Input.pressed.Space || Input.pressed.Enter) { cineSkip(C); return; } let s = C.shots[C.n];
   if (C.q >= s.d) { if (C.n === C.shots.length - 1) { G.knockN = 1; endCine(); return; } cineNext(C); s = C.shots[C.n]; if (s.k === 'boom') cineBoom(C); }
-  if (C.n === 0 && !C.lit && C.q > 0.25) { C.lit = true; $('fade').style.transition = 'opacity 1.6s'; $('fade').style.opacity = 0; }
-  if (C.n === 0 && C.stage !== 1 && C.q > 1.2) { C.stage = 1; subtitle('', 'SATURDAY. 7:42 AM. UNIT 1313.', 2.4); }
+  if (C.n === 0 && !C.lit && C.q > 0.1) { C.lit = true; $('fade').style.transition = 'opacity 0.8s'; $('fade').style.opacity = 0; }
+  if (C.n === 0 && C.stage !== 1 && C.q > 0.3) { C.stage = 1; subtitle('', 'SATURDAY. 7:42 AM. UNIT 1313.', 2); }
   // the pointer and the pages
   if (s.k === 'angle') { while ((C.done || 0) < s.clicks.length && C.q >= s.clicks[C.done || 0][0]) { mouseClick(); newsOpen(s.clicks[C.done || 0][1]); C.done = (C.done || 0) + 1; } }
   if (s.k === 'read') {
-    const m = newsMax(s.i), t0 = 4.4, t1 = s.d - 2.2, n = Math.max(1, Math.round(m / 118)), u = clamp((C.q - t0) / (t1 - t0), 0, 1) * n, i = Math.floor(u), y = u >= n ? m : (i + cineEase(u - i, 0, 0.42)) / n * m; if (Math.abs(y - _news.scroll) > 0.3) { _news.scroll = y; newsDraw(); }
+    const m = newsMax(s.i), t0 = 3.4, t1 = 4.4, n = Math.max(1, Math.round(m / 118)), u = clamp((C.q - t0) / (t1 - t0), 0, 1) * n, i = Math.floor(u), y = u >= n ? m : (i + cineEase(u - i, 0, 0.42)) / n * m; if (Math.abs(y - _news.scroll) > 0.3) { _news.scroll = y; newsDraw(); }
     if (i !== C.tick && i > 0 && i <= n && C.q > t0) Audio.noise(0.02, 1500, 2, 0.05, 0.012, 'bandpass'); C.tick = i;
   }
-  // what comes through the glass: faint at first, close by the last story
-  const at = s.i === undefined ? 5 : s.i; C.noise -= step; if (C.noise <= 0 && at >= 1) { C.noise = [9, 7, 4.5, 3.2, 2.2, 1.6][at] * (0.6 + Math.random() * 0.8); const v = [0, 0.16, 0.24, 0.4, 0.6, 0.8][at]; if (_cineA) glide(_cineA.crowd.gain, v, 0.05); cineCue(Math.random() < 0.45 ? 'scream' : Math.random() < 0.5 ? 'pop' : 'burst'); }
+  // the street is quiet until the helicopter is down, then it starts: screams and gunfire
+  if (!cineHush()) C.noise -= step; if (C.noise <= 0) { C.noise = 1.6 * (0.6 + Math.random() * 0.8); if (_cineA) glide(_cineA.crowd.gain, 0.8, 0.05); cineCue(Math.random() < 0.45 ? 'scream' : Math.random() < 0.5 ? 'pop' : 'burst'); }
   if (_cineA) { const near = s.k === 'read' && s.i === 4 ? Math.pow(C.q / s.d, 2) * 0.4 : s.k === 'eyes' ? lerp(0.4, 1.3, C.q / s.d) : s.k === 'boom' || s.k === 'run' ? 0.8 : s.k === 'window' && _wreck && !_wreck.down ? 1.1 : 0; glide(_cineA.pass.gain, near, 0.15); }
   if (C.fl) { const t = C.since === undefined ? -1 : (C.since += step); if (t < 0) { C.fl.color.setHex(0xc4d6ff); C.fl.intensity = 0.55; C.fl.distance = 2.2; C.fl.position.set(C.scr.x - 0.25, C.scr.y + 0.12, C.scr.z); } else { C.fl.color.setHex(0xff8a30); C.fl.intensity = Math.max(0, 26 * (1 - t / 1.7)) * (0.75 + Math.random() * 0.25); C.fl.distance = 11; C.fl.position.set(C.spot.x, 1.9, C.spot.z + 0.2); } }
   if (s.k === 'window') {

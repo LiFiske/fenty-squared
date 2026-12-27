@@ -26,7 +26,7 @@ Object.assign(Audio, {
 
   // Play fn's sounds from a place in the world.
   // o: y height, gain, life (seconds until the nodes are freed), max (inaudible past this), low (skip first when busy), ent (caches the path)
-  at(x, z, fn, o = {}) {
+  at(x, z, fn, o = {}) { if (cineHush()) return;
     const P = G.player, F = G.F;
     if (!this.ctx) return;
     if (!F || !P) { fn(); return; }

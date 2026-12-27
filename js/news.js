@@ -4,34 +4,31 @@
 //  Headlines are the user's script. The photographs are taken with the game's own models while the floor loads.
 // ============================================================
 const NEWS_W = 1600, NEWS_H = 896, NEWS_TOP = 104, NEWS_PAPER = 'The Cascade Ledger';
-const NEWS = [
-  { k: 'HEALTH', tab: 'New Strain of Fentanyl', url: 'health/new-strain-of-fentanyl', head: 'New Strain of Fentanyl Wracks the PNW', time: 'Wednesday, 6:12 p.m.', cap: 'Portland on Wednesday. Hospitals across the city are over capacity.', p: [
-    'Emergency rooms from Eugene to Tacoma are treating record numbers of overdose patients, and state health officials say the cause is a form of fentanyl they have not seen before.',
-    'Portland hospitals admitted 340 people between Sunday night and Wednesday morning, about six times the usual number.',
-    'Paramedics say naloxone, the drug that normally reverses an opioid overdose, has almost no effect. Several patients woke up hours after doctors could no longer find a pulse.',
-    '“They come back, but they don’t respond to their names,” said an emergency physician who was not authorized to speak publicly. “They don’t seem to feel pain.”' ] },
-  { k: 'HEALTH', tab: 'Skin green; eyes yellow', url: 'health/skin-green-eyes-yellow', head: 'New Fentanyl Strain Turns Skin Green; Eyes Yellow', time: 'Thursday, 9:40 p.m.', cap: 'A patient at a Portland hospital on Thursday. The family gave permission for this photograph.', p: [
-    'Doctors in Portland on Thursday described symptoms that no known opioid causes. Within hours, the skin takes on a green tint and the whites of the eyes turn yellow.',
-    'Confusion follows, then violence. Eleven hospital workers have been bitten or badly scratched since Tuesday, and two are in critical condition.',
-    'Investigators do not know why some patients with no history of drug use are showing the same signs.',
-    'Two hospitals have closed their emergency rooms and are turning ambulances away. Officials asked the public not to approach anyone with these symptoms, including relatives.' ] },
-  { k: 'OREGON', tab: 'State of Emergency', url: 'oregon/state-of-emergency', head: 'Governor Declares State of Emergency. National Guard Activated.', time: 'Friday, 7:05 p.m.', cap: 'National Guard soldiers block a street in downtown Portland on Friday.', p: [
-    'SALEM — The governor declared a statewide emergency Friday evening and ordered the National Guard into Portland, Salem and Eugene after attacks overwhelmed police in all three cities.',
-    'About 2,400 soldiers will hold hospitals, bridges and highway ramps. A curfew starts at 8 p.m. No end date was given.',
-    'Interstate 5 is closed in both directions through downtown Portland. Buses and trains have stopped running.',
-    'Residents were told to stay home and not to try to leave the city by car. Police said the wait for emergency calls is now more than two hours.' ] },
-  { k: 'PORTLAND', tab: 'Barricade your doors', url: 'portland/barricade-your-doors', head: 'General Arlington Says, “Barricade Your Doors. Do Not Engage.”', time: 'Friday, 11:48 p.m.', cap: 'A soldier at the Fourth Avenue checkpoint late Friday.', p: [
-    'The general commanding National Guard forces in Portland told residents Friday night to lock themselves in, push heavy furniture against their doors and wait for help.',
-    '“Barricade your doors. Do not engage,” General Arlington said at a briefing downtown.',
-    'Soldiers report that the sick are drawn to noise and light. Residents should turn off televisions, move quietly and speak only when they have to.',
-    'Fourth Avenue is being kept open as a supply route. The rest of downtown is not under control, a Guard spokesperson said, and patrols will not be sent into apartment buildings.' ] },
-  { k: 'PORTLAND', tab: 'Rooftop rescues begin', url: 'portland/rooftop-rescues', head: 'Helo Rescue Operations Begin on High-Rise Rooftops', time: 'Saturday, 7:31 a.m.', live: true, cap: 'A National Guard helicopter over downtown Portland early Saturday.', p: [
-    'Helicopter crews began lifting people off downtown rooftops at first light Saturday, after the streets around several apartment towers could no longer be cleared.',
-    'Smoke is making it hard for pilots to see people waiting. The Guard said crews will go where they see a signal flare.',
-    'Residents were warned not to use elevators. Stairwells in many buildings are blocked or occupied by the sick.',
-    'About 60 people had been flown out by 7 a.m. Two helicopters turned back with damage over the south end of downtown. The Guard did not say what caused it.' ] },
-];
-const newsWords = (s) => (s.head + ' ' + s.p.join(' ')).split(/\s+/).length;
+// Which cities are in the stories changes every game. Portland is always the last one hit.
+const PNW = { Washington: ['Seattle', 'Tacoma', 'Spokane', 'Everett', 'Bellingham', 'Yakima'], Oregon: ['Eugene', 'Medford', 'Bend', 'Corvallis'], Idaho: ['Boise', 'Coeur d’Alene', 'Lewiston', 'Nampa'] }, CAPITAL = { Washington: 'Olympia', Oregon: 'Salem', Idaho: 'Boise' };
+function newsStories() {
+  const mix = (l) => l.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((v) => v[1]), st = mix(Object.keys(PNW))[0], cap = CAPITAL[st];
+  const [d, e] = mix(PNW[st].filter((c) => c !== cap)), rest = mix(Object.keys(PNW).filter((k) => k !== st).flatMap((k) => PNW[k]));
+  const a = rest.find((q) => ['Seattle', 'Tacoma', 'Spokane', 'Boise'].includes(q)), [b, c, f] = rest.filter((q) => q !== a); // the skyline photograph needs a big city
+  return [
+    { k: 'HEALTH', tab: 'New Strain of Fentanyl', url: 'health/new-strain-of-fentanyl', head: 'New Strain of Fentanyl Wracks the PNW', time: 'Wednesday, 6:12 p.m.', cap: `Downtown ${a} on Wednesday.`,
+      lead: `Emergency rooms in ${a} and ${b} are overwhelmed by a form of fentanyl that doctors have not seen before.`,
+      p: ['Patients are waking seconds after their hearts stop, and they do not respond to their names. Portland has reported no cases.'] },
+    { k: 'HEALTH', tab: 'Skin green; eyes yellow', url: 'health/skin-green-eyes-yellow', head: 'New Fentanyl Strain Turns Skin Green; Eyes Yellow', time: 'Thursday, 9:40 p.m.', cap: `A patient at a hospital in ${c} on Thursday. The family gave permission for this photograph.`,
+      lead: `Within seconds, the skin takes on a green tint and the whites of the eyes turn yellow, doctors in ${c} said.`,
+      p: ['Confusion follows, then violence. Some patients with no history of drug use are showing the same signs.'] },
+    { k: st.toUpperCase(), tab: 'State of Emergency', url: st.toLowerCase() + '/state-of-emergency', head: 'Governor Declares State of Emergency. National Guard Activated.', time: 'Friday, 7:05 p.m.', cap: `National Guard soldiers block a street in ${d} on Friday.`,
+      lead: `${cap.toUpperCase()} — Soldiers are moving into ${d} and ${e} after attacks overwhelmed police in both cities.`,
+      p: ['A curfew starts at 8 p.m. Portland, still without a confirmed case, is closing its bridges.'] },
+    { k: 'NORTHWEST', tab: 'Barricade your doors', url: 'northwest/barricade-your-doors', head: 'General Arlington Says, “Barricade Your Doors. Do Not Engage.”', time: 'Friday, 11:48 p.m.', cap: `A soldier at a checkpoint in ${f} late Friday.`,
+      lead: `The general commanding Guard forces in ${f} told residents to lock themselves in and push heavy furniture against their doors.`,
+      p: ['The sick are drawn to noise and light, soldiers report. Portland is preparing for its first cases.'] },
+    { k: 'PORTLAND', tab: 'Rooftop rescues begin', url: 'portland/rooftop-rescues', head: 'Helo Rescue Operations Begin on High-Rise Rooftops', time: 'Saturday, 7:31 a.m.', live: true, cap: 'A National Guard helicopter over downtown Portland early Saturday.',
+      lead: 'Portland, the last major city in the Northwest to be hit, lost control of its downtown overnight.',
+      p: ['Helicopter crews are lifting people off rooftops and will go where they see a flare. The Guard is holding only Fourth Avenue.'] },
+  ];
+}
+let NEWS = newsStories();
 let _news = null; // { c, g, tex, pages, home, cur, scroll, tabs, page }
 
 // ---------------- photographs ----------------
@@ -61,7 +58,7 @@ function bareHelo() { // the rescue helicopter without its crew, and without tou
 // ---------------- pages ----------------
 function newsWrap(g, text, w) { const out = []; let l = ''; for (const t of text.split(' ')) { const q = l ? l + ' ' + t : t; if (g.measureText(q).width > w && l) { out.push(l); l = t; } else l = q; } out.push(l); return out; }
 function newsHead(g, y) { // masthead
-  g.fillStyle = '#111'; g.font = 'bold 50px Georgia, serif'; g.textAlign = 'center'; g.fillText(NEWS_PAPER, NEWS_W / 2, y + 58); g.fillStyle = '#555'; g.font = '22px Arial, sans-serif'; g.fillText('News    Portland    Oregon    Health    Weather    Traffic', NEWS_W / 2, y + 100); g.fillStyle = '#111'; g.fillRect(180, y + 118, 1240, 2); g.textAlign = 'left'; return y + 118;
+  g.fillStyle = '#111'; g.font = 'bold 50px Georgia, serif'; g.textAlign = 'center'; g.fillText(NEWS_PAPER, NEWS_W / 2, y + 58); g.fillStyle = '#555'; g.font = '22px Arial, sans-serif'; g.fillText('News    Northwest    Health    Weather    Traffic', NEWS_W / 2, y + 100); g.fillStyle = '#111'; g.fillRect(180, y + 118, 1240, 2); g.textAlign = 'left'; return y + 118;
 }
 function newsPage(s, photo) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = NEWS_W; let H = 0;
@@ -69,8 +66,8 @@ function newsPage(s, photo) {
     if (draw) { c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, NEWS_W, H); } let y = newsHead(g, 0) + 58; const T = (t, x, col) => { g.fillStyle = col; g.fillText(t, x, y); };
     g.font = 'bold 24px Arial, sans-serif'; if (s.live) { g.fillStyle = '#c01818'; g.fillRect(180, y - 25, 160, 34); T('UPDATING', 194, '#fff'); T(s.k, 362, '#a01c1c'); } else T(s.k, 180, '#a01c1c');
     g.font = 'bold 66px Georgia, serif'; y += 16; for (const l of newsWrap(g, s.head, 1240)) { y += 74; T(l, 180, '#111'); }
-    g.font = '26px Arial, sans-serif'; y += 52; T('Staff report   |   ' + s.time, 180, '#666'); y += 32; if (draw) g.drawImage(photo, 180, y, 1240, 560); y += 560 + 36; g.font = 'italic 24px Georgia, serif'; T(s.cap, 180, '#666'); y += 26;
-    g.font = '37px Georgia, serif'; for (const p of s.p) { y += 20; for (const l of newsWrap(g, p, 1240)) { y += 54; T(l, 180, '#1c1c1c'); } } H = Math.ceil(y + 90);
+    g.font = '26px Arial, sans-serif'; y += 52; T('Staff report   |   ' + s.time, 180, '#666'); g.font = '42px Georgia, serif'; y += 16; for (const l of newsWrap(g, s.lead, 1240)) { y += 58; T(l, 180, '#1c1c1c'); } y += 36; if (draw) g.drawImage(photo, 180, y, 1240, 560); y += 560 + 36; g.font = 'italic 24px Georgia, serif'; T(s.cap, 180, '#666'); y += 26;
+    g.font = '42px Georgia, serif'; for (const p of s.p) { y += 20; for (const l of newsWrap(g, p, 1240)) { y += 58; T(l, 180, '#1c1c1c'); } } H = Math.ceil(y + 90);
   }
   return c;
 }
@@ -81,8 +78,9 @@ function newsHome(photo) { // the front page he passes through on the way to the
 }
 function newsInit() {
   if (_news) return _news; const c = document.createElement('canvas'); c.width = NEWS_W; c.height = NEWS_H; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const ph = newsPhotos(); _news = { c, g: c.getContext('2d'), tex, pages: NEWS.map((s, i) => newsPage(s, ph[i])), home: newsHome(ph[2]), page: 4, tabs: [0, 1, 2, 3, 4], scroll: 0, cur: [1500, 560] }; newsDraw(); return _news;
+  const ph = newsPhotos(); _news = { ph, c, g: c.getContext('2d'), tex, pages: NEWS.map((s, i) => newsPage(s, ph[i])), home: newsHome(ph[2]), page: 4, tabs: [0, 1, 2, 3, 4], scroll: 0, cur: [1500, 560] }; newsDraw(); return _news;
 }
+function newsRoll() { const N = newsInit(); NEWS = newsStories(); N.pages = NEWS.map((s, i) => newsPage(s, N.ph[i])); N.home = newsHome(N.ph[2]); } // a new game: other cities
 const newsMax = (i) => (i === 'home' ? 0 : Math.max(0, _news.pages[i].height - (NEWS_H - NEWS_TOP)));
 function newsDraw() {
   const N = _news, g = N.g, n = N.tabs.length, w = Math.min(330, 1500 / n), url = N.page === 'home' ? '' : NEWS[N.page].url, src = N.page === 'home' ? N.home : N.pages[N.page], vh = NEWS_H - NEWS_TOP;
