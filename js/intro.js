@@ -57,7 +57,7 @@ function startIntro(again) { // again: you already sat through the opening
   const F = G.F, P = G.player, B = aptBed(F);
   $('hud').classList.remove('hidden'); G.state = 'play'; P.frozen = true;
   for (const k of ['introResolved', 'kickedOut', '_sc1', '_sc2', '_sc3', 'peteOut', 'race', 'onDialogEnd', 'onDialogFx', 'raceSaid']) G[k] = null;
-  G.introDone = false; G.introT = 0; G.waitT = 0; G.knockT = 0; G.knockA = 0; G.knockN = 0; if (!again) G.cynSeed = 1 + Math.floor(Math.random() * 1e8);
+  G.introDone = false; G.introT = 0; G.waitT = 0; G.knockT = 0; G.knockN = 0; if (!again) G.cynSeed = 1 + Math.floor(Math.random() * 1e8);
   P.y = 0; P.pitch = 0; P.vy = 0; G.introDoor = aptDoor(); const dd = G.introDoor; Object.assign(dd, { open: false, locked: false, broken: false });
   const spot = windowSpot(F, B); P.x = spot.x; P.z = spot.z; P.yaw = Math.PI; // at his window
   if (!again) { snapshotFloor(); G.floorSnap.intro = true; }
@@ -72,7 +72,7 @@ function windowSpot(F, B) { // standing room in front of the glass
 }
 function wrapAng(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 function wakeUp() {
-  const P = G.player; P.frozen = false; P.eyeY = EYE; P.pitch = 0; G.knockT = 3.4; if (!(G.knockA > 0)) G.knockA = 3.4; setObjective('Answer the door. Your handgun is in the nightstand.');
+  const P = G.player; P.frozen = false; P.eyeY = EYE; P.pitch = 0; G.knockT = 3.4; setObjective('Answer the door. Your handgun is in the nightstand.');
   if (!Input.locked && !G.noLock) $('click-to-play').classList.remove('hidden');
 }
 function updateIntro(dt) {
@@ -82,12 +82,11 @@ function updateIntro(dt) {
   if (G.cine) { updateCine(dt); return; }
   if (G.race) { updateRace(); return; }
   if (G.introResolved) return;
-  G.waitT += dt; G.knockT -= dt; G.knockA -= dt;
-  if (G.knockA <= 0) { G.knockA = 7.2 + Math.random() * 4; knockBurst(); } // the pounding is half as frequent as what she says
-  if (G.knockT <= 0) { G.knockT = 3.6 + Math.random() * 2; subtitle(CYN, KNOCK_LINES[G.knockN++ % KNOCK_LINES.length], 3); }
+  G.waitT += dt; G.knockT -= dt;
+  if (G.knockT <= 0) { G.knockT = 3.6 + Math.random() * 2; knockBurst(); subtitle(CYN, KNOCK_LINES[G.knockN++ % KNOCK_LINES.length], 3); }
   if (G.waitT > 75) { G.introResolved = true; G.introDoor = null; Audio.on(girl, () => Audio.scream(), { gain: 2, max: 40 }); subtitle('', '<i>The pounding stops. You hear her scream, then groaning.</i>', 5); turnGirl(true); }
 }
-function knockBurst() { let n = 0; const go = () => { if (G.introDone || G.introResolved || !G.introDoor || n++ >= 4) return; if (G.state === 'play') { Audio.door_(G.introDoor, () => Audio.knock(), { gain: G.cine ? 9 : 4, max: 40 }); G.introDoor.shake = 0.15; if (!G.cine && G.player && G.F && dist2(G.player.x, G.player.z, G.introDoor.cx, G.introDoor.cz) < 6) G.player.shake = 0.12; } setTimeout(go, 300 + Math.random() * 160); }; go(); }
+function knockBurst() { let n = 0; const go = () => { if (G.introDone || G.introResolved || !G.introDoor || n++ >= 4) return; if (G.state === 'play') { Audio.door_(G.introDoor, () => Audio.knock(), { gain: G.cine ? 9 : 4, max: 40 }); G.introDoor.shake = 0.15; if (!G.cine && G.player && G.F && dist2(G.player.x, G.player.z, G.introDoor.cx, G.introDoor.cz) < 6) G.player.shake = 0.12; } setTimeout(go, 150 + Math.random() * 80); }; go(); }
 
 // ---------------- answering the door ----------------
 function introDoorChoice() {

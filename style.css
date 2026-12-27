@@ -10,13 +10,18 @@ button { font-family: inherit; }
 /* ---------- screens ---------- */
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; }
 .screen.dim { background: rgba(0,0,0,0.72); }
-#screen-title { background: radial-gradient(ellipse at 50% 38%, rgba(20,16,12,0.30) 0%, rgba(14,10,8,0.74) 58%, rgba(4,3,2,0.96) 100%), linear-gradient(180deg, rgba(70,44,24,0.35), rgba(30,34,24,0.35)), #4a443c url("assets/textures/rawconcrete_c.jpg") center / 900px; }
-#screen-title::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 4px); pointer-events: none; }
+#screen-title { background: #060605; }
+#screen-title::after { content: ""; position: absolute; inset: 0; background: url("assets/title_bg.webp") center / cover; animation: failing 11s linear infinite; pointer-events: none; }
+@keyframes failing { 0%, 41%, 43.5%, 45.5%, 78%, 79.2%, 100% { opacity: 1; } 42%, 44.5% { opacity: .55; } 42.7% { opacity: .9; } 78.6% { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { #screen-title::after { animation: none; } }
+#screen-title > * { z-index: 1; }
+#screen-title .menu button { background: rgba(6,6,5,.45); border-color: rgba(206,196,164,.28); color: #cfc6a8; }
+#screen-title .menu button:hover { background: rgba(206,196,164,.16); color: #fff; }
 .title-wrap { text-align: center; position: relative; }
 .title-sub { letter-spacing: 6px; font-size: 13px; color: #b89a70; }
 h1 { font-size: 110px; margin: 10px 0 0; letter-spacing: 10px; color: #e8dcc0; text-shadow: 0 0 30px rgba(255,140,0,0.25), 4px 4px 0 #000; font-family: Impact, "Arial Black", sans-serif; }
 h1 span { color: var(--hl); }
-h1 img { display: block; margin: 0 auto 26px; width: min(880px, 88vw, 118vh); height: auto; }
+h1 img { display: block; margin: 0 auto 34px; width: min(820px, 86vw, 112vh); height: auto; }
 .tagline { font-style: italic; color: #c8b490; margin-bottom: 36px; }
 h2 { font-family: Impact, "Arial Black", sans-serif; letter-spacing: 6px; font-size: 44px; margin: 0 0 20px; color: var(--hl); }
 h2.red { color: var(--red); }

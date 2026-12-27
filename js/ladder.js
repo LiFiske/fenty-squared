@@ -20,13 +20,6 @@ function heloMarch(F, e) { // direction to walk, or null when they are there
   const s = shaftAt(F, e.x, e.z); if (s && Math.abs(e.y || 0) > 0.3) { const p = s.map.f(s.du, 0.6); return stairDir(F, e, { x: p[0], y: 0, z: p[1] }); }
   const was = F.flow; F.flow = m.flow; const dir = flowDir(F, e.x, e.z); F.flow = was; return dir;
 }
-// on its own floor they come in a stream that builds up, nearest first: another sets off whenever there is room. All at once would be over a hundred
-const mobSize = (R) => (R.here ? 26 : Math.round(lerp(7, 20, clamp(R.t / R.dur, 0, 1))));
-function heloMob(F, R, dt) {
-  R.mobT = (R.mobT || 0) - dt; if (R.mobT > 0) return; R.mobT = 1.2; const p = PADS[R.floor]; let n = 0, best = null, bd = 1e9;
-  for (const e of ENT.list) { if (e.kind !== 'zombie' || e.dead) continue; if (e.mob || e.rescue || e.state === 'chase') { n++; continue; } const d = dist2(e.x, e.z, p.bx, p.bz); if (d < bd) { bd = d; best = e; } }
-  R.near = n; if (best && n < mobSize(R)) best.mob = true;
-}
 function heloLeavers(F, R) { // on another floor: they are up the stairs and out of sight, and turn up on the deck later
   const P = G.player; for (let i = ENT.list.length - 1; i >= 0; i--) { const e = ENT.list[i]; if (!e.gone) continue; e.gone = false; if (e.dead || e.state === 'chase' || dist2(e.x, e.z, P.x, P.z) < 7) continue; if (dist2(e.x, e.z, P.x, P.z) < 25 && losClear(F, P.x, P.z, e.x, e.z)) continue; F.dyn.remove(e.mesh); ENT.list.splice(i, 1); R.extra = (R.extra || 0) + 1; }
 }

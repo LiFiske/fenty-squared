@@ -370,7 +370,7 @@ function updateZombie(F, e, dt, dp) {
     if (e.stagger <= 0 && e.down) { e.down = false; e.body.position.y = 0; e.body.rotation.x = 0; }
     e.moving = false; return;
   }
-  let mx = 0, mz = 0, spd = 0; const go = hot && e.state !== 'chase' && !e.held && (e.mob || e.rescue || !G.rescue || F.num !== G.rescue.floor) ? heloMarch(F, e) : null;
+  let mx = 0, mz = 0, spd = 0; const go = hot && e.state !== 'chase' && !e.held ? heloMarch(F, e) : null;
   if (go) { e.state = 'investigate'; e.alertT = 10; e.tx = F.march.g.x; e.tz = F.march.g.z; [mx, mz] = spreadDir(F, e, go[0], go[1], true, 9); spd = chaseSpeed(e); }
   else if (e.state === 'chase') {
     const t = e.target;

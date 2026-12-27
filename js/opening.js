@@ -80,12 +80,12 @@ function updateCine(dt) {
   if (s.k === 'window') {
     if (!C.look) { C.look = [0, 0, 0]; if (_wreck.hold) { _wreck.hold = false; updateWreck(0.001); } } const w = _wreck, h = w.h.g.position, y = CITY.root.position.y, f = Math.min(1, step * 5), t = w.down ? [WRECK.x, WRECK.y + 3 + y, WRECK.z] : [h.x, h.y + y, h.z]; for (let i = 0; i < 3; i++) C.look[i] = C.q < 0.05 ? t[i] : lerp(C.look[i], t[i], f);
     if (w.down && !C.hit) { C.hit = true; setTimeout(() => { if (G.F) { bigBoom(0.75); if (G.cine) Audio.play('glass', { gain: 0.25, delay: 0.1 }); } }, 230); }
-    const on = (n, t2, fn) => { if ((C.stage || 0) === n && C.q >= t2) { C.stage = n + 1; fn(); } }; on(0, 5.2, () => { knockBurst(); subtitle(CYN, KNOCK_LINES[1], 2.6); }); on(1, 7.0, () => { G.knockA = 1.8; subtitle(CYN, KNOCK_LINES[0], 4); });
+    const on = (n, t2, fn) => { if ((C.stage || 0) === n && C.q >= t2) { C.stage = n + 1; fn(); } }; on(0, 5.2, () => { knockBurst(); subtitle(CYN, KNOCK_LINES[1], 2.6); }); on(1, 7.0, () => { knockBurst(); subtitle(CYN, KNOCK_LINES[0], 4); });
     C.yaw = Math.atan2(-(C.look[0] - C.spot.x), -(C.look[2] - C.spot.z)); C.pitch = Math.atan2(C.look[1] - EYE, Math.hypot(C.look[0] - C.spot.x, C.look[2] - C.spot.z));
   }
 }
 function cineBoom(C) { C.since = 0; bigBoom(); document.body.classList.add('cine-late'); startWreck(); _wreck.hold = true; }
-function cineSkip(C) { if (_news.page !== 4) { _news.tabs = [0, 1, 2, 3]; newsOpen(4); } if (C.since === undefined) bigBoom(); if (!_wreck || !_wreck.down) startWreck(true); if ((C.stage || 0) < 1 || C.shots[C.n].k !== 'window') { subtitle(CYN, KNOCK_LINES[1], 4); G.knockN = 0; } else G.knockN = 1; knockBurst(); G.knockA = 7; endCine(); }
+function cineSkip(C) { if (_news.page !== 4) { _news.tabs = [0, 1, 2, 3]; newsOpen(4); } if (C.since === undefined) bigBoom(); if (!_wreck || !_wreck.down) startWreck(true); if ((C.stage || 0) < 1 || C.shots[C.n].k !== 'window') { subtitle(CYN, KNOCK_LINES[1], 4); G.knockN = 0; } else G.knockN = 1; knockBurst(); endCine(); }
 function endCine(quiet) { // also when quitting halfway
   const C = G.cine; if (!C) return; G.cine = null; if (C.fl) { C.fl.intensity = 0; C.fl.distance = 8; C.fl.color.setHex(0xff8a30); C.fl.userData.busy = false; } if (C.h.group.parent) C.h.group.parent.remove(C.h.group); document.body.classList.remove('cine', 'cine-late'); cineAudioStop();
   $('fade').style.opacity = 0; G.camera.fov = G.settings.fov; G.camera.updateProjectionMatrix(); if (!quiet) { G.player.shake = 0; const a = C.look || [WRECK.x, CITY.root.position.y + WRECK.y, WRECK.z]; G.player.yaw = Math.atan2(-(a[0] - C.spot.x), -(a[2] - C.spot.z)); wakeUp(); G.player.pitch = Math.atan2(a[1] - EYE, Math.hypot(a[0] - C.spot.x, a[2] - C.spot.z)); }

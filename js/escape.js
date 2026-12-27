@@ -78,7 +78,7 @@ function updateRescue(F, dt) {
     if (on && ladderReady() && !F.interact.some((f) => f.type === 'board')) { const p = PADS[R.floor]; F.interact.push({ type: 'board', name: 'Rope ladder', x: p.bx, z: p.bz, y: 1.3, r: 0.8 }); }
     R.hold += dt; if (R.hold > RESCUE.stay) { endRescue(); subtitle('', 'The helicopter leaves without you.', 6); floorArrival(F.num, true); return; }
   }
-  heloLeavers(F, R); if (!on) return; heloMob(F, R, dt);
+  heloLeavers(F, R); if (!on) return;
   if (left >= RESCUE.horde && R.t > RESCUE.first) { R.wave -= dt; if (R.wave <= 0) { R.wave = 16; climbHorde(F, 1); } } // the nearest ones
   if (left < RESCUE.horde) {
     if (R.extra > 0 && R.t > (R.exT || 0)) { R.exT = R.t + 2.5; R.extra--; climbHorde(F, 1); } // the ones you saw go up
@@ -95,7 +95,7 @@ function hordeRoutes(F) {
   } return o;
 }
 function climbHorde(F, n) {
-  const l = hordeRoutes(F); if (!l.length || G.rescue && G.rescue.near > mobSize(G.rescue) + 6) return; let alive = 0; for (const e of ENT.list) if (e.rescue && !e.dead) alive++;
+  const l = hordeRoutes(F); if (!l.length) return; let alive = 0; for (const e of ENT.list) if (e.rescue && !e.dead) alive++;
   const max = Math.round(RESCUE.alive * (G.settings.horde || 1));
   for (; n > 0 && alive < max; n--, alive++) {
     const { s, dir } = R.pick(l), at = s.map.f(s.du + (Math.random() - 0.5) * 0.5, 0.6 + Math.random() * 0.3);
