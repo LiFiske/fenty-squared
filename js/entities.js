@@ -280,6 +280,7 @@ function updateEntities(F, dt) {
     e.mesh.visible = dp < 45;
     if (e.tumble) { updateTumble(F, e, dt); continue; }
     if (G.grapple && G.grapple.e === e) continue; // posed below
+    if (e.cut) { e.mesh.visible = true; continue; } // in the cut scene (ladder.js)
     if (e.climb) updateClimb(e, dt); else if (e.kind === 'zombie') updateZombie(F, e, dt, dp); else updateNpc(F, e, dt, dp);
     if (!e.climb && (dp < 32 || e.y)) entGround(F, e, dt);
     if (e.moving && dp < 15) { e.stepD = (e.stepD || 0) + (e.spd || 1) * dt; if (e.stepD > (e.kind === 'zombie' ? 0.62 : 1.0)) { e.stepD = 0; Audio.on(e, () => { if (e.kind === 'zombie') Audio.shuffle(e.boss ? 1.8 : 1); else Audio.step(1.6); }, { y: 0.1, low: true, life: 0.5, gain: 1.3, max: 15 }); } }
@@ -292,9 +293,9 @@ function updateEntities(F, dt) {
   }
   // separation
   for (let i = 0; i < ENT.list.length; i++) {
-    const a = ENT.list[i]; if (a.dead) continue;
+    const a = ENT.list[i]; if (a.dead || a.cut) continue;
     for (let j = i + 1; j < ENT.list.length; j++) {
-      const b = ENT.list[j]; if (b.dead) continue;
+      const b = ENT.list[j]; if (b.dead || b.cut) continue;
       const dx = b.x - a.x, dz = b.z - a.z; const d = dx * dx + dz * dz; if (d < 0.36 && Math.abs((a.y || 0) - (b.y || 0)) > 1.2) continue;
       if (d < 0.36 && d > 1e-6) { const l = Math.sqrt(d); const p = (0.6 - l) * 0.5; a.x -= dx / l * p; a.z -= dz / l * p; b.x += dx / l * p; b.z += dz / l * p; }
     }
@@ -307,8 +308,8 @@ function updateEntities(F, dt) {
 const SNEAK = 0.35; // crouched: they have to be about three times closer to notice you
 function humanTargets() {
   const t = [];
-  if (G.player.hp > 0 && !G.player.hidden) t.push(G.player);
-  for (const e of ENT.list) if (e.kind === 'npc' && !e.dead && !e.hiding) t.push(e);
+  if (G.player.hp > 0 && !G.player.hidden && !(G.ending && G.ending.helo)) t.push(G.player);
+  for (const e of ENT.list) if (e.kind === 'npc' && !e.dead && !e.hiding && !e.cut) t.push(e);
   return t;
 }
 
@@ -339,14 +340,14 @@ function spreadDir(F, e, fx, fz, flow, dist) { // fx, fz: the way to go. flow: i
 }
 function updateZombie(F, e, dt, dp) {
   const P = G.player;
-  if (dp > 32 && e.state === 'idle') { e.anim += dt; return; } // asleep
+  const hot = heloHot(); if (dp > 32 && e.state === 'idle' && !hot) { e.anim += dt; return; } // asleep
   e.think -= dt; e.atkCd -= dt; e.groanT -= dt;
   if (e.groanT <= 0) { e.groanT = 4 + Math.random() * 8; growl(e, 'idle', e.state === 'chase' ? 1.1 : 0.7); }
   if (e.think <= 0) {
     e.think = 0.25 + Math.random() * 0.1;
     let best = null, bd = 1e9;
     for (const t of humanTargets()) {
-      const d = dist2(e.x, e.z, t.x, t.z); if (d > 16) continue;
+      const d = dist2(e.x, e.z, t.x, t.z) / (hot ? HOT.notice : 1); if (d > 16) continue;
       const ang = Math.abs(angDiff(e.rot, Math.atan2(t.x - e.x, t.z - e.z)));
       const sneaky = (t === P && P.crouch ? SNEAK : 1) * (t === P ? (G.visible || 1) * (fxOn('mask') ? 0.55 : 1) : 1); // darkness and smoke hide you; a flashlight gives you away
       if (d > 2.5 * sneaky && ang > 1.2 && e.state !== 'chase') continue;
@@ -369,8 +370,9 @@ function updateZombie(F, e, dt, dp) {
     if (e.stagger <= 0 && e.down) { e.down = false; e.body.position.y = 0; e.body.rotation.x = 0; }
     e.moving = false; return;
   }
-  let mx = 0, mz = 0, spd = 0;
-  if (e.state === 'chase') {
+  let mx = 0, mz = 0, spd = 0; const go = hot && e.state !== 'chase' && !e.held && (e.mob || e.rescue || !G.rescue || F.num !== G.rescue.floor) ? heloMarch(F, e) : null;
+  if (go) { e.state = 'investigate'; e.alertT = 10; e.tx = F.march.g.x; e.tz = F.march.g.z; [mx, mz] = spreadDir(F, e, go[0], go[1], true, 9); spd = chaseSpeed(e); }
+  else if (e.state === 'chase') {
     const t = e.target;
     if (!t || (t.dead) || (t === P && P.hp <= 0)) { e.state = 'idle'; return; }
     e.alertT -= dt;
@@ -380,7 +382,7 @@ function updateZombie(F, e, dt, dp) {
     if (e.atkT > 0) {
       e.atkT -= dt; e.rot = lerpAngle(e.rot, Math.atan2(t.x - e.x, t.z - e.z), dt * 10);
       if (e.atkT <= 0) {
-        e.atkCd = 1.1;
+        e.atkCd = 1.1 * (hot ? HOT.atk : 1);
         if (dist2(e.x, e.z, t.x, t.z) < 1.55 && sameLevel(e, t) && losClear(F, e.x, e.z, t.x, t.z, true)) { const dmg = (e.boss ? 18 : 8) + Math.random() * 6 + (e.burn > 0 ? BURN.touch : 0); if (t === P) damagePlayer(dmg, e); else damageEnt(F, t, dmg, e.x, e.z, 1, false, e); }
       }
       e.moving = false; const ld = dist2(e.x, e.z, t.x, t.z); // still coming at you while it swings
@@ -421,13 +423,13 @@ function updateZombie(F, e, dt, dp) {
       const door = F.doors.find((d) => d.col === r.door);
       if (door && !door.open) {
         e.bash += dt; e.moving = false;
-        if (e.bash > 0.7) { e.bash = 0; if (!door.barr) door.hp -= 1; /* furniture behind it: they can knock all day */ Audio.door_(door, () => Audio.knock(), { gain: 1.5 }); doorShake(door); if (door.barr) return; if (door.hp <= 0) breakDoor(F, door); }
+        if (e.bash > 0.7 * (hot ? HOT.bash : 1)) { e.bash = 0; if (!door.barr) door.hp -= 1; /* furniture behind it: they can knock all day */ e.kn = !e.kn; if (e.kn) Audio.door_(door, () => Audio.knock(), { gain: 1.5 }); /* heard on every other blow */ doorShake(door); if (door.barr) return; if (door.hp <= 0) breakDoor(F, door); }
       }
     }
     if (e.state === 'idle' && Math.hypot(e.x - ox, e.z - oz) < spd * dt * 0.3) e.wanderT = 0;
   } else e.moving = false;
 }
-function chaseSpeed(e) { return e.speed * (e.type === 'student' ? 1.35 : 1) * (e.boss ? 1.2 : 1) * (e.limp ? 0.55 : 1); }
+function chaseSpeed(e) { return e.speed * (e.type === 'student' ? 1.35 : 1) * (e.boss ? 1.2 : 1) * (e.limp ? 0.55 : 1) * (heloHot() ? HOT.speed : 1); }
 function lerpAngle(a, b, t) { return a + angDiff(a, b) * clamp(t, 0, 1); }
 
 function updateNpc(F, e, dt, dp) {
@@ -439,8 +441,8 @@ function updateNpc(F, e, dt, dp) {
   // find threats
   if (e.think <= 0) {
     e.think = 0.3;
-    e.threat = null; let bd = (e.follow || e.hostile) ? 8 : 3;
-    if (!e.hostile) for (const z of ENT.list) { if (z.kind !== 'zombie' || z.dead) continue; const d = dist2(e.x, e.z, z.x, z.z); if (d < bd && canSee(F, e, z) && losClear(F, e.x, e.z, z.x, z.z)) { bd = d; e.threat = z; } }
+    e.threat = null; let bd = e.hostile ? 8 : 3;
+    if (e.follow && !e.hostile) e.threat = allyThreat(F, e); else if (!e.hostile) for (const z of ENT.list) { if (z.kind !== 'zombie' || z.dead) continue; const d = dist2(e.x, e.z, z.x, z.z); if (d < bd && canSee(F, e, z) && losClear(F, e.x, e.z, z.x, z.z)) { bd = d; e.threat = z; } }
     if (e.threat && e.hiding && bd < 2.5 && dist2(e.x, e.z, G.player.x, G.player.z) < 7) e.hiding = false;
   }
   if (e.hostile) {
@@ -453,22 +455,17 @@ function updateNpc(F, e, dt, dp) {
       e.rot = lerpAngle(e.rot, Math.atan2(P.x - e.x, P.z - e.z), dt * 8);
       if (e.atkCd <= 0) { e.atkCd = 1.0; e.swing = 0.3; damagePlayer(npcMeleeDmg(e) * 0.6, e); }
     } else { const fd = stairDir(F, e, P) || flowDir(F, e.x, e.z); if (fd) { mx = fd[0]; mz = fd[1]; } spd = e.speed; }
-  } else if (e.threat && !e.threat.dead && (e.follow || !e.hiding)) {
+  } else if (e.follow) { [mx, mz, spd] = followMove(F, e, dt);
+  } else if (e.threat && !e.threat.dead && !e.hiding) {
     const z = e.threat; const d = dist2(e.x, e.z, z.x, z.z);
     const gun = e.weapon && ITEMS[e.weapon].cat === 'gun' && (e.ammo || 0) > 0;
     e.rot = lerpAngle(e.rot, Math.atan2(z.x - e.x, z.z - e.z), dt * 8);
     if (gun && d < 10) {
       if (e.atkCd <= 0) { e.atkCd = 0.85; e.ammo--; Audio.on(e, () => Audio.shot('pistol'), { gain: 1.4, max: 45, gun: true }); muzzleFlashAt(e); makeNoise(e.x, e.z, 25); if (Math.random() < 0.6) damageEnt(F, z, 30, e.x, e.z, 1, Math.random() < 0.2, e, { style: 'pistol', y: 1.2 }); }
-    } else if (e.weapon || e.type === 'veteran' || e.follow) {
+    } else if (e.weapon || e.type === 'veteran') {
       const sd = stairDir(F, e, z); if (sd) { mx = sd[0]; mz = sd[1]; spd = e.speed; } else if (d > 1.2) { mx = z.x - e.x; mz = z.z - e.z; spd = e.speed; }
       else if (e.atkCd <= 0 && losClear(F, e.x, e.z, z.x, z.z, true)) { e.atkCd = 0.85; e.swing = 0.3; damageEnt(F, z, npcMeleeDmg(e), e.x, e.z, 1.5, false, e, { style: vmStyle(e.weapon || 'fists'), side: 1 }); Audio.on(e, () => Audio.punch()); }
     } else { mx = e.x - z.x; mz = e.z - z.z; spd = e.speed * 0.8; } // flee
-  } else if (e.follow) {
-    const d = dist2(e.x, e.z, P.x, P.z);
-    const sd = stairDir(F, e, P); if (sd) { mx = sd[0]; mz = sd[1]; spd = e.speed * (d + Math.abs((e.y || 0) - P.y) > 4 ? 1.2 : 0.8); }
-    else if (d > 2.6) { const fd = flowDir(F, e.x, e.z); if (fd && d > 3) { mx = fd[0]; mz = fd[1]; } else { mx = P.x - e.x; mz = P.z - e.z; } spd = d > 6 ? e.speed * 1.3 : e.speed * 0.8; }
-    else e.rot = lerpAngle(e.rot, Math.atan2(P.x - e.x, P.z - e.z), dt * 3);
-    if (d > 40) { e.follow = false; e.stay = true; logMsg(e.name + ' lost you.', 'bad'); }
   } else if (dp < 5) {
     e.rot = lerpAngle(e.rot, Math.atan2(P.x - e.x, P.z - e.z), dt * 3);
   }
@@ -478,6 +475,37 @@ function updateNpc(F, e, dt, dp) {
     const r = entMove(F, e, mx, mz, spd, dt); e.moving = true; e.spd = spd;
     if (r.door) { const door = F.doors.find((d) => d.col === r.door); if (door && !door.open && !door.locked) toggleDoor(F, door, true, true); }
   } else e.moving = false;
+}
+// ---------------- people who came with you ----------------
+// They stay within 9 feet. They don't start fights: only what is already coming at you or them, and never further out than that. If you run, they drop everything and run too.
+const LEASH = 2.74;
+const armedNow = (e) => !!e.weapon && ITEMS[e.weapon].cat === 'gun' && (e.ammo || 0) > 0;
+function allyThreat(F, e) {
+  const P = G.player, far = dist2(e.x, e.z, P.x, P.z) > LEASH, gun = armedNow(e); let best = null, bd = 1e9;
+  for (const z of ENT.list) {
+    if (z.kind !== 'zombie' || z.dead) continue; const d = dist2(e.x, e.z, z.x, z.z), dp = dist2(P.x, P.z, z.x, z.z); if (d >= bd || d > 7) continue;
+    if (z.state !== 'chase' && d > 1.1) continue; // has not noticed anybody: leave it
+    if (d > 1.3 && (far || (gun ? Math.min(d, dp) > 5.5 : dp > LEASH + 0.9))) continue;
+    if (!canSee(F, e, z) || !losClear(F, e.x, e.z, z.x, z.z)) continue; bd = d; best = z;
+  } return best;
+}
+function followMove(F, e, dt) { // returns [x, z, speed]
+  const P = G.player, d = Math.hypot(dist2(e.x, e.z, P.x, P.z), Math.abs((e.y || 0) - P.y)), z = e.threat && !e.threat.dead ? e.threat : null, far = d > LEASH, stop = [0, 0, 0];
+  if (d > 40) { e.follow = false; e.stay = true; logMsg(e.name + ' lost you.', 'bad'); return stop; }
+  if (z) {
+    const dz = dist2(e.x, e.z, z.x, z.z), close = dz < 1.35 && sameLevel(e, z);
+    if (!far || close) e.rot = lerpAngle(e.rot, Math.atan2(z.x - e.x, z.z - e.z), dt * 8);
+    if (armedNow(e) && !far && dz < 7) { if (e.atkCd <= 0) { e.atkCd = 0.95; e.ammo--; Audio.on(e, () => Audio.shot('pistol'), { gain: 1.4, max: 45, gun: true }); muzzleFlashAt(e); makeNoise(e.x, e.z, 25); if (Math.random() < 0.6) damageEnt(F, z, 30, e.x, e.z, 1, Math.random() < 0.2, e, { style: 'pistol', y: 1.2 }); } return stop; }
+    if (close && e.atkCd <= 0 && losClear(F, e.x, e.z, z.x, z.z, true)) { e.atkCd = 0.85; e.swing = 0.3; damageEnt(F, z, npcMeleeDmg(e), e.x, e.z, 1.5, false, e, { style: vmStyle(armedNow(e) || (e.weapon && ITEMS[e.weapon].cat === 'gun') ? 'fists' : e.weapon || 'fists'), side: 1 }); Audio.on(e, () => Audio.punch()); }
+    if (!far) {
+      if (close) return stop; const mx = (z.x - e.x) / dz, mz = (z.z - e.z) / dz, nx = e.x + mx * 0.4, nz = e.z + mz * 0.4; // a step towards it, if that keeps them beside you
+      return dist2(nx, nz, P.x, P.z) < LEASH - 0.25 || dist2(nx, nz, P.x, P.z) < dist2(e.x, e.z, P.x, P.z) ? [mx, mz, e.speed] : stop;
+    }
+  }
+  e.coming = d > 2.1 || (e.coming && d > 1.5); const sd = stairDir(F, e, P), v = clamp(1.7 + (d - 1.5) * 4, 1.7, 6.6); // keeps up with a sprint
+  if (sd) return [sd[0], sd[1], d > 1.6 ? v : 0];
+  if (!e.coming) { e.rot = lerpAngle(e.rot, Math.atan2(P.x - e.x, P.z - e.z), dt * 3); return stop; }
+  const fd = d > 1.8 && !losClear(F, e.x, e.z, P.x, P.z, true) || d > 4 ? flowDir(F, e.x, e.z) : null; return fd ? [fd[0], fd[1], v] : [P.x - e.x, P.z - e.z, v];
 }
 function npcMeleeDmg(e) { const it = e.weapon ? ITEMS[e.weapon] : null; return it && it.cat === 'melee' ? it.dmg * 0.8 : 7; }
 
@@ -570,7 +598,7 @@ function updateDead(F, e, dt) {
 // A companion travelling with you: you can't hurt them and they can't hurt you.
 function isAlly(e) { return !!(e && e.kind === 'npc' && !e.dead && e.recruited && !e.hostile); }
 function damageEnt(F, e, dmg, fromX, fromZ, knock, head, src, hit) { // hit: how it was struck, for the ragdoll (see ragImpulse)
-  if (e.dead) return;
+  if (e.dead || e.cut) return;
   if (isAlly(e) && (src === G.player || src == null)) return;
   e.hp -= dmg;
   const dx = e.x - fromX, dz = e.z - fromZ; const l = Math.hypot(dx, dz) || 1;
@@ -687,7 +715,7 @@ function updateFires(F, dt) {
     f.snd = (f.snd || 0) - dt; if (f.snd <= 0) { f.snd = 0.12 + Math.random() * 0.2; Audio.at(f.x, f.z, () => { Audio.noise(0.3, 600, 0.6, 0.35, 0.28); if (Math.random() < 0.5) Audio.noise(0.05, 2600, 3, 0.5, 0.03, 'bandpass'); }, { y: 0.3, low: true, life: 0.6 }); }
     for (const m of f.g.children) flicker(m, Math.min(1, 0.3 + f.t));
     if (f.light) f.light.intensity = 2 + Math.random() * 1.5;
-    for (const e of ENT.list) if (!e.dead && !isAlly(e) && dist2(e.x, e.z, f.x, f.z) < 1.6 && sameLevel(e, f)) { igniteEnt(e, G.player); e.hp -= 22 * dt; if (e.hp <= 0) killEnt(F, e, 0, 1, G.player, { style: 'burn' }); }
+    for (const e of ENT.list) if (!e.dead && !e.cut && !isAlly(e) && dist2(e.x, e.z, f.x, f.z) < 1.6 && sameLevel(e, f)) { igniteEnt(e, G.player); e.hp -= 22 * dt; if (e.hp <= 0) killEnt(F, e, 0, 1, G.player, { style: 'burn' }); }
     if (dist2(G.player.x, G.player.z, f.x, f.z) < 1.3 && sameLevel(G.player, f) && losClear(F, f.x, f.z, G.player.x, G.player.z, true)) damagePlayer(14 * dt, null, true);
     if (f.t <= 0) { F.dyn.remove(f.g); if (f.light) { f.light.userData.busy = false; f.light.intensity = 0; } ENT.fires.splice(i, 1); }
   }

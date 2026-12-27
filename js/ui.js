@@ -75,6 +75,7 @@ function renderInventory() {
     d.innerHTML = `<span><span style="color:${RARITY_COL[it.rarity] || ''}">${itemLabel(s)}</span>${extra}${s === P.weapon ? '<span class="tag">EQUIPPED</span>' : ''}</span><span class="q">${s.qty > 1 ? 'x' + s.qty : ''}</span>`;
     d.onclick = () => { _invSel = s; renderInventory(); }; list.appendChild(d);
   }
+  list.insertAdjacentHTML('beforeend', askedHTML());
   const det = $('inv-detail');
   if (_invSel && P.inv.includes(_invSel)) {
     const s = _invSel, it = ITEMS[s.id];
@@ -160,7 +161,8 @@ function startDialog(npc, treeId, door) { // door: you are talking through it
   G.dlg = { npc, tree, treeId: id, door };
   if (!door) { npc.talked = true; npc.hiding = false; }
   $('subtitle').innerHTML = ''; openPanel('panel-dialog', 'dialog');
-  showNode(!door && tree.nodes.molotov && offersMolotov(npc) ? 'molotov' : tree.start);
+  if (door) npc.heard = true;
+  showNode(!door && tree.nodes.molotov && offersMolotov(npc) ? 'molotov' : !door && tree.nodes.friend && offersFriend(npc) ? 'friend' : tree.start);
 }
 function dispLabel(d) { return d >= 2 ? '<span style="color:#9fe09f">ADORES YOU</span>' : d === 1 ? '<span style="color:#9fe09f">LIKES YOU</span>' : d === 0 ? '<span style="color:#c8b490">NEUTRAL</span>' : d === -1 ? '<span style="color:#ff8a7a">DISLIKES YOU</span>' : '<span style="color:#ff5a4a">DESPISES YOU</span>'; }
 function showNode(key) {
@@ -168,7 +170,7 @@ function showNode(key) {
   G.dlg.node = key;
   const txt = typeof node.text === 'function' ? node.text(npc) : node.text;
   $('dlg-name').textContent = G.dlg.door ? 'Voice behind the door — ' + G.dlg.door.label : npc.name + (npc.unit ? ' (' + npc.unit + ')' : '');
-  const eff = npc.disp + Math.round((npc.mood || 0) / 2);
+  const eff = trust(npc);
   $('dlg-disp').innerHTML = dispLabel(clamp(eff, -2, 2));
   G.dlg.talkT = clamp(txt.length / 45, 0.8, 4);
   $('dlg-text').innerHTML = txt.replace(/\{n\}/g, npc.name);
@@ -181,7 +183,7 @@ function showNode(key) {
     const b = document.createElement('button');
     let pre = '';
     if (o.check) { const c = chanceFor(o.check, npc); const cls = c >= 65 ? 'easy' : c < 35 ? 'hard' : ''; pre = `<span class="chk ${cls}">[${o.check.kind.toUpperCase()} ${c}%]</span>`; }
-    b.innerHTML = `${n}. ${pre}${o.t}`;
+    b.innerHTML = `${n}. ${pre}${typeof o.t === 'function' ? o.t(npc) : o.t}`;
     b.onclick = () => chooseOpt(o);
     box.appendChild(b);
   }
@@ -215,6 +217,10 @@ function applyFx(fx, npc) {
       else { dropPickup(G.F, gi, G.player.x - Math.sin(G.player.yaw) * 0.6, G.player.z - Math.cos(G.player.yaw) * 0.6); logMsg(npc.name + ' sets the ' + ITEMS[a].name + ' at your feet. ' + carryRefusal(a), 'info'); }
       break; }
     case 'take': invRemove(a, +b || 1); logMsg('Gave ' + ITEMS[a].name + (+b > 1 ? ' x' + b : ''), 'info'); break;
+    case 'favor': giveFavor(npc); break;
+    case 'friend': takeAsk(npc); break;
+    case 'reported': reportAsk(npc); break;
+    case 'told': { const a = askedAbout(npc); if (a) { a.told = true; setTrust(npc, Math.min(2, trust(npc) + 1)); } break; }
     case 'doorfail': npc.doorFails = (npc.doorFails || 0) + 1; npc.mood = Math.max(-3, (npc.mood || 0) - 1); break;
     case 'doorshut': npc.doorFails = 0; npc.doorShut = G.time + 45; for (const u in npc.used) if (u.startsWith('door_')) delete npc.used[u]; break;
     case 'letin': npcLetsYouIn(G.F, G.dlg.door, npc); break;
@@ -260,7 +266,7 @@ const CONTROLS_HTML = `<h3>CONTROLS</h3><table>
 <tr><td>V</td><td>Look through the peephole of a closed front door, from either side</td></tr><tr><td>I / Tab</td><td>Inventory</td></tr><tr><td>L</td><td>Flashlight. Dark and smoke hide you; the light gives you away</td></tr><tr><td>Esc</td><td>Menu</td></tr></table>`;
 const ABOUT_HTML = `<h3>ABOUT</h3><p>It's Saturday morning. Most of your neighbors have become zombies.</p>
 <p>You live on the 13th floor. The elevators still run, but they are not safe. People upstairs barricaded a lot of the stairs with whatever they owned. Cross the floor to the other stairwell, or pull the pile apart piece by piece: down through the mezzanine, into the lobby, and out the front door.</p>
-<p>Ammo is scarce. Gunshots draw attention. Neighbors who survived can be persuaded, flirted with, robbed, or fought.</p>
+<p>Ammo is scarce. Gunshots draw attention. Neighbors who survived can help you. If they do not trust you, they will want you to bring them something first. What people have asked for is listed in your inventory.</p>
 <p>Gunshot recordings by Vincent Sevedge (CC BY 3.0), OpenGameArt.org. All sound sources are listed in assets/sounds/CREDITS.txt.</p>`;
 function settingsHTML() {
   return `<h3>SETTINGS</h3>

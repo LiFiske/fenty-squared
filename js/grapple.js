@@ -17,6 +17,7 @@ function watchZombies(F, dt) {
   }
 }
 function tryGrapple(F, e) { // called when a zombie is about to swing at you
+  if (G.ending) return false;
   const P = G.player; if (G.grapple || G.state !== 'play' || G.time < (G.grapNext || 0) || P.hp <= 0 || G.godMode) return false;
   if (e.boss || (e.seen || 0) > GRAPPLE.unseen || Math.abs(P.y) > 0.1 || Math.abs(e.y || 0) > 0.1 || P.fall || P.vault || P.frozen || G.race || shaftAt(F, P.x, P.z)) return false;
   for (let i = 0; i < 4; i++) if (playerInCar(i)) return false; // no room to swing a camera

@@ -160,6 +160,7 @@ const TIPS = [
   'A hatchet gets through a barricaded door.',
   'A stair barricade needs at least three pieces to block the way. Everything you move ends up on the other flight.',
   'If someone barricaded their door, try talking to them through it.',
+  'People who do not trust you will ask for something first. Your inventory lists who asked for what.',
   'Shove (Q) pushes zombies back.',
   'Every zombie you sprint into costs stamina. Run out and you cannot sprint until some of it comes back.',
   'If a zombie grabs you, tap SPACE as fast as you can.',

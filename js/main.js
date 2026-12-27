@@ -322,7 +322,7 @@ function loop() {
     updateElevators(G.F, dt);
     updateStairs(G.F, dt);
     if (!G.introDone) updateIntro(dt);
-    updateWreck(dt); updateEvents(G.F, dt); updateRescue(G.F, dt); if (STREET && STREET.todo.length) STREET.todo.shift()();
+    updateWreck(dt); updateEvents(G.F, dt); updateAsks(G.F, dt); updateRescue(G.F, dt); if (STREET && STREET.todo.length) STREET.todo.shift()();
     if (G.ending) updateEnding(G.F, dt);
     if (G.state === 'play' && G.introDone && G.time - (G.snapT || 0) > 0 && !G.snapDone) { G.snapDone = true; }
     G.noises = G.noises.filter((n) => G.time - n.t < 1.5);

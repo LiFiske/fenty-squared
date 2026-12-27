@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 //  ESCAPE: the three ways out.
-//   1. Flare gun, fired from the roof deck (floor 15), then hold out until a helicopter comes.
+//   1. Flare gun, fired from the roof deck (floor 15), then hold out until a helicopter comes and take the rope ladder (ladder.js).
 //   2. The same from the amenity deck on floor 4.
 //   3. The front doors on floor 1: break the chain with a crowbar, then run to the National Guard on 4th Ave.
 // ============================================================
@@ -9,11 +9,12 @@ const RESCUE = {
   wait: [180, 420],  // seconds from the flare to the helicopter. Rolled when you fire and never shown
   hear: 60, see: 40, // seconds before it arrives
   horde: 110,        // seconds before it arrives that zombies from other floors start coming up (or down) the stairs
+  first: 45,         // seconds after the flare that the first of them turn up
   alive: 20,         // at most this many of them on the deck floor at once
   stay: 150,         // how long it waits for you once it is here
 };
-// where it hovers: beside the deck edge, its open door level with the deck. from: the direction it comes from
-const PADS = { [TOP_FLOOR]: { x: 53, z: 58.35, bx: 53, bz: 55.05, face: Math.PI, from: [0.5, 0.86], name: 'the roof' }, 4: { x: 49.5, z: -2.85, bx: 49.5, bz: 0.45, face: 0, from: [0.62, -0.78], name: 'the floor 4 deck' } };
+// where it hovers: over the deck edge (HOVER metres up), its ladder hanging just inside the railing. from: the direction it comes from
+const PADS = { [TOP_FLOOR]: { x: 53, z: 56.25, bx: 53.35, bz: 54.95, face: Math.PI, from: [0.5, 0.86], name: 'the roof' }, 4: { x: 49.5, z: -0.75, bx: 49.15, bz: 0.55, face: 0, from: [0.62, -0.78], name: 'the floor 4 deck' } };
 
 // ---------------- small shaded shapes that need no lights (helicopter, trucks, sandbags) ----------------
 let _shadeMat = null;
@@ -60,7 +61,7 @@ function dropFlare() { if (!FLARE) return; scene.remove(FLARE.g); for (const q o
 const saveRescue = () => (G.rescue ? Object.assign({}, G.rescue) : null);
 function rescueObjective() {
   const R = G.rescue; if (!R) return; const n = PADS[R.floor].name;
-  setObjective(R.here ? (G.floor === R.floor ? 'The helicopter is at the edge of the deck. Get aboard.' : 'The helicopter is waiting at ' + n + '.') : 'You fired the flare. Hold out until the helicopter gets to ' + n + '.');
+  setObjective(R.here ? (G.floor === R.floor ? 'The helicopter is overhead. Get to the rope ladder.' : 'The helicopter is waiting over ' + n + '.') : 'You fired the flare. Hold out until the helicopter gets to ' + n + '.');
 }
 function endRescue() {
   G.rescue = null; dropFlare(); if (HELO) { freeGroup(HELO.g); HELO = null; if (G.camera) { G.camera.far = 120; G.camera.updateProjectionMatrix(); } }
@@ -71,13 +72,16 @@ function updateRescue(F, dt) {
   if (left < RESCUE.hear && !R.heard) { R.heard = true; subtitle('', 'You hear a helicopter.', 5); }
   if (left < RESCUE.see) { if (!HELO) HELO = buildHelo(); placeHelo(R, left, dt); HELO.g.visible = on; }
   heloSound(F, R, left, on);
-  if (left <= 0 && !R.here) { R.here = true; rescueObjective(); if (on) subtitle('', 'The helicopter is at the edge of the deck.', 6); }
+  if (left <= 0 && !R.here) { R.here = true; rescueObjective(); if (on) subtitle('', 'The helicopter is over the edge of the deck. It drops a rope ladder.', 6); }
   if (R.here) {
-    if (on && !F.interact.some((f) => f.type === 'board')) { const p = PADS[R.floor]; F.interact.push({ type: 'board', name: 'Helicopter', x: p.bx, z: p.bz - Math.cos(p.face) * 0.3, y: 1.2, r: 1.2 }); }
+    if (HELO && !HELO.ladder) dropLadder(); swayLadder(dt);
+    if (on && ladderReady() && !F.interact.some((f) => f.type === 'board')) { const p = PADS[R.floor]; F.interact.push({ type: 'board', name: 'Rope ladder', x: p.bx, z: p.bz, y: 1.3, r: 0.8 }); }
     R.hold += dt; if (R.hold > RESCUE.stay) { endRescue(); subtitle('', 'The helicopter leaves without you.', 6); floorArrival(F.num, true); return; }
   }
-  if (!on) return;
+  heloLeavers(F, R); if (!on) return; heloMob(F, R, dt);
+  if (left >= RESCUE.horde && R.t > RESCUE.first) { R.wave -= dt; if (R.wave <= 0) { R.wave = 16; climbHorde(F, 1); } } // the nearest ones
   if (left < RESCUE.horde) {
+    if (R.extra > 0 && R.t > (R.exT || 0)) { R.exT = R.t + 2.5; R.extra--; climbHorde(F, 1); } // the ones you saw go up
     R.wave -= dt; if (R.wave <= 0) { R.wave = R.here ? 7 : lerp(4, 9, clamp(left / RESCUE.horde, 0, 1)); climbHorde(F, 1 + (Math.random() < 0.5 ? 1 : 0)); }
     for (const e of ENT.list) if (e.rescue && !e.dead && e.alertT < 4 && e.kind === 'zombie') { e.state = 'chase'; e.target = P; e.alertT = 12; } // the noise keeps them coming
   }
@@ -91,7 +95,7 @@ function hordeRoutes(F) {
   } return o;
 }
 function climbHorde(F, n) {
-  const l = hordeRoutes(F); if (!l.length) return; let alive = 0; for (const e of ENT.list) if (e.rescue && !e.dead) alive++;
+  const l = hordeRoutes(F); if (!l.length || G.rescue && G.rescue.near > mobSize(G.rescue) + 6) return; let alive = 0; for (const e of ENT.list) if (e.rescue && !e.dead) alive++;
   const max = Math.round(RESCUE.alive * (G.settings.horde || 1));
   for (; n > 0 && alive < max; n--, alive++) {
     const { s, dir } = R.pick(l), at = s.map.f(s.du + (Math.random() - 0.5) * 0.5, 0.6 + Math.random() * 0.3);
@@ -128,7 +132,7 @@ function buildHelo() {
 }
 function placeHelo(R, left, dt) {
   const p = PADS[R.floor], k = clamp(left / RESCUE.see, 0, 1), d = 560 * Math.pow(k, 1.5), t = G.time, h = HELO, near = 1 - clamp(left / 7, 0, 1), s = near * near * (3 - 2 * near);
-  h.g.position.set(p.x + p.from[0] * d + Math.sin(t * 0.9) * 0.06, 0.08 + 75 * Math.pow(k, 1.15) + Math.sin(t * 1.3) * 0.07, p.z + p.from[1] * d);
+  h.g.position.set(p.x + p.from[0] * d + Math.sin(t * 0.9) * 0.06, HOVER + 75 * Math.pow(k, 1.15) + Math.sin(t * 1.3) * 0.07, p.z + p.from[1] * d);
   const go = Math.atan2(p.from[1], -p.from[0]); h.g.rotation.set(Math.sin(t * 0.7) * 0.012, lerpAngle(go, p.face, s), lerp(-0.12, 0, s) + Math.sin(t * 1.1) * 0.008, 'YXZ'); spinHelo(dt);
 }
 function spinHelo(dt) { HELO.rotor.rotation.y += dt * 23; HELO.tail.rotation.z += dt * 40; }
@@ -143,25 +147,7 @@ function heloSound(F, R, left, on) {
   const P = G.player, r = F.rooms[F.roomAt(P.x, P.z)], out = r && r.outdoor || G.ending, k = clamp(left / RESCUE.hear, 0, 1), v = left > RESCUE.hear ? 0 : Math.pow(1 - k, 1.8) * 0.75 + 0.04;
   glide(A.heloG.gain, v * (on ? (out ? 1 : 0.45) : 0.18), 0.3); glide(A.heloF.frequency, on && out ? lerp(900, 260, k) : 170, 0.3); const p = PADS[R.floor], q = HELO ? HELO.g.position : { x: p.x + p.from[0] * 300, y: 60, z: p.z + p.from[1] * 300 }; setPan(A.heloP, q.x, q.y + 2, q.z);
 }
-function boardHelo(F) {
-  const P = G.player, R = G.rescue; if (!R || !R.here || G.ending || P.hp <= 0) return; if (G.drag) dropPiece(F);
-  G.ending = { t: 0, helo: true, x: P.x, z: P.z, yaw: P.yaw, pitch: P.pitch, god: G.godMode, pad: PADS[R.floor], R }; G.godMode = true; P.frozen = true; P.focus = null; P.outlined && setOutline(P.outlined, false); P.outlined = null; G.vmRoot.visible = false; $('hud').classList.add('hidden'); if (F.num === TOP_FLOOR) roofCover(F);
-}
-// from the air you can see the top of the building, which is never drawn from inside
-function roofCover(F) {
-  const L = F.L, l = L.halls.concat(L.units.map((u) => u[1]), L.rooms.map((r) => r.rect), Object.values(L.stairs).map((s) => s.rect), [[10.5, 12.25, 18.5, 17]]);
-  for (const r of l) shadedMesh(_bg(r[2] - r[0], 0.06, r[3] - r[1]), 0x8f8f8a, (r[0] + r[2]) / 2, WALL_H + 0.12, (r[1] + r[3]) / 2, F.dyn);
-}
-function heloEnding(F, dt) { // over the rail, into the cabin, and away
-  const E = G.ending, P = G.player, p = E.pad, h = HELO, S = (a, b) => { const k = clamp((E.t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-  P.wasOut = false; P.vy = 0; P.grounded = true; const a = S(0, 0.7), b = S(0.7, 2.0), up = E.t > 3 ? E.t - 3 : 0, away = up * up;
-  if (up) { h.g.position.y += dt * (F.num === TOP_FLOOR ? Math.min(9, up * 2.2) : up < 4 ? 0.7 : 4); /* off floor 4 it stays low: there are eleven floors above */ h.g.position.x += p.from[0] * dt * Math.min(24, up * up * 1.1); h.g.position.z += p.from[1] * dt * Math.min(24, up * up * 1.1); spinHelo(dt); h.g.rotation.z = Math.sin(E.t) * 0.01; } else placeHelo(E.R, 0, dt);
-  const seat = h.g.localToWorld(new THREE.Vector3(-0.35, 0, 0)); // inside the open door, looking back at the deck
-  P.x = lerp(lerp(E.x, p.bx, a), seat.x, b); P.z = lerp(lerp(E.z, p.bz, a), seat.z, b); P.y = (seat.y - 0.5) * b + Math.sin(b * Math.PI) * 0.15;
-  const out = Math.atan2(-(p.x - p.bx), -(p.z - p.bz)), back = Math.atan2(-(p.bx - p.x), -(p.bz - p.z)), y1 = lerpAngle(E.yaw, out, a), y2 = b > 0.4 ? lerpAngle(out, out + Math.PI * 0.999, S(1.5, 2.8)) : out; P.yaw = b > 0 ? y2 : y1; P.pitch = lerp(E.pitch, 0, a) - S(3.4, 7) * (F.num === TOP_FLOOR ? 0.42 : 0.1); if (E.t > 2.8) P.yaw = back; P.moving = false;
-  gunner(F, E.R, dt); heloSound(F, E.R, 0, true); if (away > 60 && !E.hush) E.hush = true;
-  if (E.t > 11) { E.done = true; G.godMode = E.god; if (Audio.heloG) glide(Audio.heloG.gain, 0.1, 1); winGame('helo'); }
-}
+// getting aboard: ladder.js
 
 // ============================================================
 //  THE FRONT DOORS

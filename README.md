@@ -1,4 +1,4 @@
-# Fenty²
+# Fenty Squared
 
 A first-person game that runs in the browser. Get from the 13th floor to the front door.
 

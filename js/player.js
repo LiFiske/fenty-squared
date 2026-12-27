@@ -213,7 +213,7 @@ function updateTalkCam(dt) {
   return -Math.atan(Math.tan(cam.fov * Math.PI / 360) * (G.talkDrop || 0.4)) * k;
 }
 function updateCamera(dt) {
-  if (G.cine) { cineCam(dt); return; } if (G.player.peep) { peepCam(); return; } if (G.grapple) { grappleCam(dt); return; }
+  if (G.cine) { cineCam(dt); return; } if (G.ending && G.ending.helo) { heloCam(); return; } if (G.player.peep) { peepCam(); return; } if (G.grapple) { grappleCam(dt); return; }
   const P = G.player, cam = G.camera; const drop = updateTalkCam(dt);
   const crouchOff = P.crouch && G.state !== 'dialog' ? -0.55 : 0;
   P.eyeY = lerp(P.eyeY || EYE, EYE + crouchOff, Math.min(1, dt * 10));
@@ -496,7 +496,7 @@ function focusPrompt(f) {
     case 'stairs': return `<span class="sub">${f.name}</span>`;
     case 'pickup': return `<span class="key">E</span>Pick up ${f.name}`;
     case 'exit': return invCount('crowbar') ? '<span class="key">E</span>BREAK THE CHAIN<span class="sub">Stand still for 5 seconds. It will be loud</span>' : '<span class="key">E</span>Front Doors<span class="sub">Chained shut</span>';
-    case 'board': return '<span class="key">E</span>GET ABOARD';
+    case 'board': return '<span class="key">E</span>GRAB THE LADDER';
     default: return `<span class="key">E</span>${f.name}`;
   }
 }
