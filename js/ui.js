@@ -259,7 +259,7 @@ const CONTROLS_HTML = `<h3>CONTROLS</h3><table>
 <tr><td>G</td><td>Drag big furniture / let go of it. Let go in front of a door to barricade it</td></tr>
 <tr><td>Q</td><td>Shove: one with bare hands, a row of up to 5 with a broom, bat or long gun</td></tr><tr><td>E</td><td>Interact · Search · Talk · Doors</td></tr><tr><td>1-9 / Wheel</td><td>Switch weapon</td></tr>
 <tr><td>I / Tab</td><td>Inventory</td></tr><tr><td>L</td><td>Flashlight. Dark and smoke hide you; the light gives you away</td></tr><tr><td>Esc</td><td>Menu</td></tr></table>`;
-const ABOUT_HTML = `<h3>ABOUT</h3><p>It's Saturday morning at ${BUILDING_NAME}. Most of your neighbors have become zombies.</p>
+const ABOUT_HTML = `<h3>ABOUT</h3><p>It's Saturday morning. Most of your neighbors have become zombies.</p>
 <p>You live on the 13th floor. The elevators still run, but they are not safe. People upstairs barricaded a lot of the stairs with whatever they owned. Cross the floor to the other stairwell, or pull the pile apart piece by piece: down through the mezzanine, into the lobby, and out the front door.</p>
 <p>Ammo is scarce. Gunshots draw attention. Neighbors who survived can be persuaded, flirted with, robbed, or fought.</p>
 <p>Gunshot recordings by Vincent Sevedge (CC BY 3.0), OpenGameArt.org. All sound sources are listed in assets/sounds/CREDITS.txt.</p>`;

@@ -64,8 +64,6 @@ const ITEMS = {
   vodka:          { name: 'Cheap Vodka', cat: 'heal', kcal: 95, heal: 6, fx: { numb: 20 } },
 };
 
-// Placeholder building name — change this one line when the real name is decided.
-const BUILDING_NAME = 'The Placeholder Apartments';
 
 // ---------------- TENANTS ----------------
 const TENANT_TYPES = ['bugman', 'student', 'normie', 'egirl', 'doctor', 'programmer', 'foreigner', 'veteran'];

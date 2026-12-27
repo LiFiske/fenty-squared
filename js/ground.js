@@ -151,7 +151,7 @@ function* furnishGround(F, rng) {
   yield;
   // the mural, in its frame of charred timber
   { const Z = 10.5 - WT; boardWall(shapeAt(F, 9.0, Z, -1, 0), 0, 0.02, 5, 3.88, 0x3a2c24, 0.045, 5, [0.45, 0.5, 4.65, 3.4]); hang(F, lobbyMural(), 4.3, 3.05, 6.45, 1.95, Z - 0.058, [0, -1]); }
-  { const q = shapeAt(F, 9.75, 10.05); q.loft([[0, 0, 0, 0.19, 0.19], [0.015, 0, 0, 0.19, 0.19], [0.04, 0, 0, 0.05, 0.05], [0.06, 0, 0, 0.02, 0.02]], INK, 'pMetal', 28); q.tube([[0, 0.04, 0], [0, 1.15, 0]], 0.014, INK, 'pMetal'); q.box(-0.012, 1.09, -0.27, 0.012, 1.47, 0.27, INK, 'pGloss', 0.008); } hang(F, wordMat('stand', 384, 256, '#23202e', [['Welcome to', 40, 50, 34, '#ff8a7a'], ['The Placeholder', 40, 92, 38, '#ffffff'], ['Leasing Office ↑ MZ', 40, 160, 32, '#ffffff'], ['Way out: behind you', 40, 210, 26, '#9ad0a0']], '#666'), 0.5, 0.34, 9.73, 1.28, 10.05, [-1, 0]); F.collider(9.6, 9.9, 9.9, 10.2, 1.2, 'furn');
+  { const q = shapeAt(F, 9.75, 10.05); q.loft([[0, 0, 0, 0.19, 0.19], [0.015, 0, 0, 0.19, 0.19], [0.04, 0, 0, 0.05, 0.05], [0.06, 0, 0, 0.02, 0.02]], INK, 'pMetal', 28); q.tube([[0, 0.04, 0], [0, 1.15, 0]], 0.014, INK, 'pMetal'); q.box(-0.012, 1.09, -0.27, 0.012, 1.47, 0.27, INK, 'pGloss', 0.008); } hang(F, wordMat('stand', 384, 256, '#23202e', [['Welcome', 40, 72, 44, '#ff8a7a'], ['Leasing Office ↑ MZ', 40, 160, 32, '#ffffff'], ['Way out: behind you', 40, 210, 26, '#9ad0a0']], '#666'), 0.5, 0.34, 9.73, 1.28, 10.05, [-1, 0]); F.collider(9.6, 9.9, 9.9, 10.2, 1.2, 'furn');
   F.signs.push({ text: 'EXIT', x: 0.12, z: 5, y: 2.5, w: 0.5, h: 0.2, face: [1, 0], bg: '#101410', fg: '#3dff72' }); S('← FRONT DOOR', 9.06, 2.55, 7.75, 0.01, 0.01, [1, 0]);
   yield;
   // seats by the 4th Ave glass
@@ -185,7 +185,7 @@ function* furnishGround(F, rng) {
     hang(F, wordMat('lift', 512, 256, '#161616', [['LIFT WITH', 40, 66, 58, '#f2f2f2'], ['YOUR LEGS', 40, 130, 58, '#ff7a5a']]), 1.0, 0.5, 41.3, 1.75, Zs - 0.012, [0, -1]);
     // turf corner: rig, bag, tire, kettlebells, the sign wall
     shapeAt(F, 0, 0).box(17.6, 0, 4.9, 24.2, 0.014, 11.3, 0x586a34, 'pFabric', 0.004); { const r = new RNG(3); for (let i = 0; i < 260; i++) { const x = lerp(17.7, 24.1, r.next()), z = lerp(5, 11.2, r.next()); F.pb.sub('pFabric').box(x, 0.013, z, x + 0.012, 0.019, z + 0.03 + r.next() * 0.03, r.pick([0x55682f, 0x3f4e26, 0x5c6e34])); } }
-    hang(F, wordMat('gymsign', 1024, 512, '#2b2624', [['The', 250, 190, 110, '#f4f2ee'], ['Placeholder', 250, 320, 110, '#f4f2ee']], '#f4f2ee'), 3.6, 1.8, Xw + 0.03, 1.55, 7.2, [1, 0]); boardWall(shapeAt(F, Xw, 9.5, 0, -1), 0, 0.02, 4.6, WALL_H - 0.01, 0x443a36, 0.006, 6);
+    hang(F, wordMat('gymsign', 1024, 512, '#2b2624', [['Fitness', 250, 190, 110, '#f4f2ee'], ['Center', 250, 320, 110, '#f4f2ee']], '#f4f2ee'), 3.6, 1.8, Xw + 0.03, 1.55, 7.2, [1, 0]); boardWall(shapeAt(F, Xw, 9.5, 0, -1), 0, 0.02, 4.6, WALL_H - 0.01, 0x443a36, 0.006, 6);
     gymRig(d);
     bigTire(d, 18.4, 9.1);
     storageWall(d); cont(d, [20.4, 11.35, 23.8, 11.88], 'Kettlebell Shelf', 'gym', 1.0);
@@ -220,7 +220,7 @@ function _concCol() { return pic('conc', 256, 512, (g, w, h) => { noiseFill(g, w
 function frontDoors(F) {
   const { z1, z2 } = FRONT, zc = (z1 + z2) / 2, w = zc - z1 - 0.06; F.front = [];
   F.pb.box(-0.07, 0, z1 - 0.02, 0.07, 2.38, z1 + 0.05, 0xb4b8bc); F.pb.box(-0.07, 0, z2 - 0.05, 0.07, 2.38, z2 + 0.02, 0xb4b8bc); F.pb.box(-0.07, 2.28, z1, 0.07, 2.38, z2, 0xb4b8bc, 0.5, false); F.pb.box(-0.1, 0, z1, 0.12, 0.012, z2, 0x9a9ea2);
-  const film = wordMat('doorfilm', 256, 512, '#16204c', [['The', 60, 200, 34, '#f2f4f8'], ['Placeholder', 60, 246, 34, '#f2f4f8'], ['on 4th', 128, 292, 22, '#f2f4f8']]), plain = wordMat('doorback', 256, 512, '#1a2450', [['PUSH', 84, 236, 34, '#c8d0e4']]);
+  const film = wordMat('doorfilm', 256, 512, '#16204c', [['PULL', 84, 236, 34, '#f2f4f8']]), plain = wordMat('doorback', 256, 512, '#1a2450', [['PUSH', 84, 236, 34, '#c8d0e4']]);
   for (const s of [-1, 1]) {
     const g = new THREE.Group(); g.position.set(0, 0, s < 0 ? z1 + 0.05 : z2 - 0.05); const fr = MAT.lever;
     const add = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); return q; }, o = -s; // leaf runs toward the middle
@@ -250,7 +250,7 @@ function furnishMezz(F, rng) {
   S('IN CASE OF FIRE USE STAIRS', 12.0 + 0.06, 1.85, 13.75, 0.3, 0.09, [1, 0]); S('FLOOR M', 12.0 + 0.06, 1.72, 13.75, 0.3, 0.09, [1, 0]); hang(F, wordMat('evac', 256, 300, '#e6e6de', [['1.5 FLOOR / MEZZANINE', 14, 270, 19, '#23272c'], ['YOU ARE HERE', 70, 60, 16, '#c0392b']], '#9a9a94'), 0.26, 0.24, 12.06, 1.53, 13.75, [1, 0]);
   // leasing office doors: vinyl lettering on the hall side of each leaf (painted on, so it swings with the door)
   F.after = (F2) => { for (const [k, m, w] of [['leasingA', 0, 0], ['leasingB', 1, 0]]) { const D = F2.doors.find((q) => q.key === k); if (!D) continue; const left = D.cz > 10.5; // seen from the hall (looking west), south is on the left
-    const mat = left ? wordMat('lease1', 256, 512, '#3a2c25', [['The', 60, 110, 26, '#ff6a6a'], ['Placeholder', 60, 142, 26, '#ff6a6a'], ['HOURS', 92, 226, 18, '#e8e4da'], ['Mon-Fri   10-6', 60, 256, 16, '#e8e4da'], ['Saturday   10-5', 60, 278, 16, '#e8e4da'], ['Sunday   closed', 60, 300, 16, '#e8e4da']]) : wordMat('lease2', 256, 512, '#3a2c25', [['Leasing', 44, 120, 42, '#f0ece2'], ['Office', 44, 168, 42, '#f0ece2']]);
+    const mat = left ? wordMat('lease1', 256, 512, '#3a2c25', [['HOURS', 92, 226, 18, '#e8e4da'], ['Mon-Fri   10-6', 60, 256, 16, '#e8e4da'], ['Saturday   10-5', 60, 278, 16, '#e8e4da'], ['Sunday   closed', 60, 300, 16, '#e8e4da']]) : wordMat('lease2', 256, 512, '#3a2c25', [['Leasing', 44, 120, 42, '#f0ece2'], ['Office', 44, 168, 42, '#f0ece2']]);
     const leaf = D.pivot.children[0], q = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 2.06), mat); q.position.set(0.034, 0, 0); q.rotation.y = Math.PI / 2; leaf.add(q); } };
   // ---- package lockers: down both sides, a pickup kiosk, and the window onto the pedestrian trail ----
   const lm = lockerMat(), H = 2.0;
@@ -262,7 +262,7 @@ function furnishMezz(F, rng) {
   // ---- leasing office ----
   let c = roomCtx(F, rng, rooms.leasing.rect); keepDoor(c, rooms.leasing); for (const k of ['manager', 'office2']) c.reserved.push([rooms[k].at - 0.9, 0, rooms[k].at + 0.9, 1.4]);
   const z0 = c.zones[0]; put(c, z0, 'desk', { name: 'Leasing Desk', cat: 'leasing', col: 0x8a5a34, monitors: 2 }); put(c, z0, 'chair'); put(c, z0, 'couch', { col: 0x5a6a70 }); put(c, z0, 'rug', { col: 0x8a8478 }); put(c, z0, 'table'); put(c, z0, 'desk', { name: 'Leasing Desk', cat: 'leasing', col: 0x8a5a34 }); put(c, z0, 'chair'); put(c, z0, 'shelf', { name: 'Brochure Shelf', cat: 'leasing', cols: [0xe8e4da, 0x1a2450, 0xff7a5a] }); put(c, z0, 'plant'); put(c, z0, 'plant');
-  hang(F, wordMat('leaselogo', 512, 256, '#26222a', [['The Placeholder', 50, 90, 52, '#ffffff'], ['Apartments', 50, 160, 34, '#ff8a7a']], '#ffffff'), 1.8, 0.9, 6.8, 1.75, 12.25 - WT - 0.012, [0, -1]);
+  hang(F, wordMat('leaselogo', 512, 256, '#26222a', [['Leasing', 50, 90, 52, '#ffffff'], ['Office', 50, 160, 52, '#ff8a7a']], '#ffffff'), 1.8, 0.9, 6.8, 1.75, 12.25 - WT - 0.012, [0, -1]);
   c = roomCtx(F, rng, rooms.manager.rect); c.reserved.push([3.0, 2.8, 5, 4]); put(c, c.zones[0], 'desk', { name: "Manager's Desk", cat: 'leasing', col: 0x4a3222, monitors: 2 }); put(c, c.zones[0], 'chair'); put(c, c.zones[0], 'shelf', { name: 'Filing Cabinet', cat: 'leasing' }); put(c, c.zones[0], 'plant');
   c = roomCtx(F, rng, rooms.office2.rect); c.reserved.push([0, 2.8, 2.0, 4]); put(c, c.zones[0], 'desk', { name: 'Desk', cat: 'leasing' }); put(c, c.zones[0], 'chair'); put(c, c.zones[0], 'boxes');
   c = roomCtx(F, rng, rooms.wash.rect); c.reserved.push([0.6, 1.8, 2.2, 3]); put(c, c.zones[0], 'toilet', null, ['v0', 'u1']); put(c, c.zones[0], 'sink', null, ['u0', 'v0', 'u1']);

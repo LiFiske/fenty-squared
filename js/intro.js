@@ -124,7 +124,7 @@ function updateCine(dt) {
   if (t0 < CINE_BLACK && t >= 0) { bigBoom(); $('fade').style.opacity = 0; const l = G.firePool && G.firePool[0]; if (l) { const w = G.F.unitSpots['1313'].rect; C.fl = l; l.userData.busy = true; l.position.set(C.B.x, 1.9, w[3] - 0.25); } }
   if (C.fl) { C.fl.intensity = Math.max(0, 26 * (1 - t / 1.7)) * (0.75 + Math.random() * 0.25); C.fl.distance = 11; if (t > 1.7) { cineFlashOff(C); } }
   const at = (x, n, fn) => { if (C.stage === n && t >= x) { C.stage++; fn(); } };
-  at(0.5, 0, () => subtitle('', 'SATURDAY. 7:42 AM. ' + BUILDING_NAME.toUpperCase() + ', UNIT 1313.', 1.6)); at(2.1, 1, () => { knockBurst(); subtitle(CYN, '"Hey! Chuck! Let me in!"', 3); }); at(4.3, 2, () => knockBurst()); at(6.3, 3, () => { knockBurst(); subtitle(CYN, KNOCK_LINES[0], 4); });
+  at(0.5, 0, () => subtitle('', 'SATURDAY. 7:42 AM. UNIT 1313.', 1.6)); at(2.1, 1, () => { knockBurst(); subtitle(CYN, '"Hey! Chuck! Let me in!"', 3); }); at(4.3, 2, () => knockBurst()); at(6.3, 3, () => { knockBurst(); subtitle(CYN, KNOCK_LINES[0], 4); });
   if (Input.pressed.Space || Input.pressed.Enter) { if (C.stage < 4) { if (t < 0) bigBoom(); subtitle(CYN, C.stage < 2 ? '"Hey! Chuck! Let me in!"' : KNOCK_LINES[0], 4); knockBurst(); G.knockN = C.stage < 2 ? 0 : 1; } else G.knockN = 1; endCine(); return; }
   if (t >= CINE_END) { G.knockN = 1; endCine(); }
 }

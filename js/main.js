@@ -42,7 +42,6 @@ function init() {
   $('click-to-play').addEventListener('click', () => requestLock());
   buildCity();
   setupMenus();
-  $('title-sub').textContent = BUILDING_NAME.toUpperCase() ;
   clock = new THREE.Clock();
   titleBackdrop();
   requestAnimationFrame(loop);
