@@ -39,7 +39,7 @@ function fireFlare(F) {
   const d = viewDir(); Audio.play('shotgun', { gain: 0.5, rate: 0.75 }); Audio.noise(1.6, 2600, 0.7, 0.5, 1.4, 'bandpass'); P.recoil = 1.2; P.shake = 0.3; makeNoise(P.x, P.z, 45, 'gun'); G.stats.shots++;
   invRemove('flare_gun', 1); P.weapon = null; refreshViewModel();
   G.rescue = { floor: F.num, t: 0, dur: lerp(RESCUE.wait[0], RESCUE.wait[1], Math.random()), wave: 0, gun: 2, hold: 0, heard: false, here: false };
-  launchFlare(P.x + d[0] * 0.8, P.y + 1.7, P.z + d[2] * 0.8, d); logMsg('You fire the flare. That was the only one.', 'info'); rescueObjective(); updateHud(true);
+  launchFlare(P.x + d[0] * 0.8, P.y + 1.7, P.z + d[2] * 0.8, d); logMsg('You fire the flare.', 'info'); rescueObjective(); updateHud(true);
 }
 let FLARE = null, HELO = null;
 function launchFlare(x, y, z, d) {

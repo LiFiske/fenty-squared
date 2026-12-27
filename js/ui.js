@@ -15,7 +15,7 @@ function subtitle(who, text, dur) {
   $('subtitle').innerHTML = who ? `<b>${who}:</b> ${text}` : text;
   clearTimeout(_subT); _subT = setTimeout(() => { $('subtitle').innerHTML = ''; }, (dur || 4) * 1000);
 }
-function setObjective(t) { $('objective').textContent = t; G.objective = t; }
+function setObjective(t) { G.objective = t; } // not shown: the building has signs
 function showProgress(label, f) {
   if (!label) { $('progress').classList.add('hidden'); return; }
   $('progress').classList.remove('hidden'); $('progress-label').textContent = label; $('progress-fill').style.width = (clamp(f, 0, 1) * 100) + '%';
@@ -43,7 +43,6 @@ function updateHud(full) {
     const party = ENT.list.filter((e) => e.kind === 'npc' && !e.dead && (e.follow || e.stay) && e.recruited);
     $('party').innerHTML = party.map((e) => `<div>${e.name} · ${Math.ceil(e.hp)}hp${e.stay ? ' · waiting' : ''}</div>`).join('');
   }
-  $('floor-ind').textContent = flTitle(G.floor);
   let sn = $('sneak'); if (!sn) { sn = document.createElement('div'); sn.id = 'sneak'; $('hud').appendChild(sn); }
   const seen = P.crouch && ENT.list.some((e) => e.kind === 'zombie' && !e.dead && e.state === 'chase' && e.seeing); sn.textContent = P.crouch ? (seen ? 'SPOTTED' : 'SNEAKING') : ''; sn.className = seen ? 'seen' : '';
   $('prompt').innerHTML = P.search || P.fall || P.vault ? '' : G.drag ? dragPrompt() : (P.focus ? focusPrompt(P.focus) : P.rail ? railPrompt() : '') + piecePrompt();

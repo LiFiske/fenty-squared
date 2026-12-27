@@ -124,7 +124,7 @@ function startNewGame(type) {
   $('screen-char').classList.add('hidden');
   G.playerType = type; G.player = newPlayer(type);
   G.building = generateBuilding((Math.random() * 1e9) | 0);
-  G.floorStates = {}; G.piles = {}; G.noises = []; G.flowT = 0; G.time = 0;
+  G.floorStates = {}; G.piles = {}; G.noises = []; G.flowT = 0; G.time = 0; G.ev = newEvents();
   G.seenFloors = new Set([13]); NEXT.dir = -1;
   G.stats = { kills: 0, shots: 0, saved: 0, looted: 0, start: performance.now(), punches: 0, flirts: 0 };
   G.introDone = false; G.ending = null; endRescue(); clearStreet(); G.vmRoot.visible = true; G.grapNext = 0; G.grapEnd = 0;
@@ -225,7 +225,7 @@ function retryFloor() {
   $('screen-dead').classList.add('hidden');
   const snap = G.floorSnap;
   if (!snap) { quitToTitle(); return; }
-  endCine(true); endRescue(); clearStreet(); G.ending = null; G.rescue = snap.rescue ? Object.assign({}, snap.rescue) : null; pileLoad(snap.piles); G.player = JSON.parse(JSON.stringify(snap.player)); G.floorStates = JSON.parse(JSON.stringify(snap.states));
+  endCine(true); endRescue(); clearStreet(); G.ending = null; G.rescue = snap.rescue ? Object.assign({}, snap.rescue) : null; pileLoad(snap.piles); G.ev = JSON.parse(snap.ev); G.player = JSON.parse(JSON.stringify(snap.player)); G.floorStates = JSON.parse(JSON.stringify(snap.states));
   G.player.weapon = snap.wi >= 0 ? G.player.inv[snap.wi] || null : null; G.player.focus = null; G.player.search = null; G.player.reloadT = 0;
   // pickups lose their meshes in JSON; rebuild handled in loadFloor
   showLoading(flTitle(snap.floor), () => {
@@ -244,7 +244,7 @@ function snapshotFloor() {
   for (const k in G.floorStates) { const s = G.floorStates[k]; states[k] = { visited: s.visited, containers: s.containers, doors: s.doors, ents: s.ents, pickups: s.pickups.map((p) => ({ item: p.item, x: p.x, y: p.y, z: p.z })), decals: [], furn: s.furn, barrDone: s.barrDone }; }
   const pl = Object.assign({}, P, { focus: null, search: null, outlined: null, wind: null, blow: null, dash: null, clickT: -9, comboT: -9 });
   const wi = P.weapon ? P.inv.indexOf(P.weapon) : -1;
-  G.floorSnap = { rescue: saveRescue(), piles: pileSave(), floor: G.floor, player: JSON.parse(JSON.stringify(pl)), states: JSON.parse(JSON.stringify(states)), px: P.x, pz: P.z, yaw: P.yaw, comps, wi };
+  G.floorSnap = { ev: JSON.stringify(Object.assign({}, G.ev, { pend: null })), rescue: saveRescue(), piles: pileSave(), floor: G.floor, player: JSON.parse(JSON.stringify(pl)), states: JSON.parse(JSON.stringify(states)), px: P.x, pz: P.z, yaw: P.yaw, comps, wi };
   G.floorSnap.player.weaponIdx = wi;
 }
 
@@ -322,7 +322,7 @@ function loop() {
     updateElevators(G.F, dt);
     updateStairs(G.F, dt);
     if (!G.introDone) updateIntro(dt);
-    updateRescue(G.F, dt); if (STREET && STREET.todo.length) STREET.todo.shift()();
+    updateEvents(G.F, dt); updateRescue(G.F, dt); if (STREET && STREET.todo.length) STREET.todo.shift()();
     if (G.ending) updateEnding(G.F, dt);
     if (G.state === 'play' && G.introDone && G.time - (G.snapT || 0) > 0 && !G.snapDone) { G.snapDone = true; }
     G.noises = G.noises.filter((n) => G.time - n.t < 1.5);

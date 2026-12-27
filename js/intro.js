@@ -197,6 +197,7 @@ function npcGoto(F, e, S, dt, spd) { // her own path, not the one zombies follow
 }
 function npcScript(F, e, dt) {
   const S = e.script, P = G.player, pd = dist2(e.x, e.z, P.x, P.z); S.t += dt;
+  if (S.k === 'runner') { runnerScript(F, e, dt); return; }
   if (S.k === 'hide') {
     if (!npcGoto(F, e, S, dt, 2.6) && S.t < 14) return; e.script = null; e.stay = true;
     const d = S.door; if (d && d.open && !d.broken && dist2(P.x, P.z, d.cx, d.cz) > 1) toggleDoor(F, d, false); return;

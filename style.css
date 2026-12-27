@@ -76,9 +76,6 @@ h2.red { color: var(--red); }
 #wpn-ammo small { font-size: 18px; color: #b89a70; }
 #wpn-slots { font-size: 11px; color: #a08a6a; margin-top: 4px; }
 #wpn-slots b { color: var(--hl2); }
-#floor-ind { position: absolute; top: 20px; left: 24px; font-family: Impact, sans-serif; font-size: 30px; letter-spacing: 4px; color: var(--hl); text-shadow: 2px 2px 0 #000; }
-#objective { position: absolute; top: 60px; left: 24px; font-size: 14px; color: #e0d0b0; max-width: 380px; text-shadow: 1px 1px 2px #000; }
-#objective::before { content: "OBJECTIVE  "; color: var(--hl); font-size: 11px; letter-spacing: 2px; }
 #party { position: absolute; top: 20px; right: 24px; text-align: right; font-size: 13px; }
 #party div { background: var(--bg); padding: 3px 10px; margin-bottom: 4px; border-right: 2px solid #6fb3d8; }
 #log { position: absolute; left: 24px; bottom: 120px; width: 460px; font-size: 14px; }

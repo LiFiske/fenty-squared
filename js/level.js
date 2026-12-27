@@ -209,8 +209,8 @@ function generateBuilding(seed) {
     p.extra = p.extra.filter((e) => ITEMS[e.id].cat !== 'ammo');
     for (const a of types) p.extra.push({ id: a, qty: 500, where: 'special' });
   }
-  // one flare gun in the whole tower, in somebody's home
-  { const r = new RNG(hashStr('flare' + seed)), l = B.list.filter((p) => !p.special && p.tenant !== 'bugman'), p = r.pick(l); p.extra.push({ id: 'flare_gun', qty: 1, where: 'special' }); B.flareApt = p.id; }
+  // hikers: 15% of the normie apartments. They look like any other, but there is camping gear and a flare gun in the closet
+  { const l = B.list.filter((p) => p.tenant === 'normie' && !p.special), h = (p) => hashStr('hiker' + seed + p.id) % 1000; l.sort((p, q) => h(p) - h(q)); B.hikers = l.slice(0, Math.max(1, Math.round(l.length * 0.15))); for (const p of B.hikers) p.hiker = true; }
   B.gunApts = gunApts;
   return B;
 }
@@ -222,6 +222,11 @@ function findGunHint(self) { // self: whoever is telling you; nobody reports the
   p.hinted = true;
   const what = p.arsenal ? 'several guns and a lot of ammunition' : p.guns.includes('rifle') ? 'a rifle' : p.guns.includes('shotgun') ? 'a shotgun' : 'a handgun';
   return { apt: p.id, who: p.occ[0].name, what };
+}
+
+function findFlareHint(self) { // the nearest home with camping gear you have not been through yet
+  const l = ((G.building || {}).hikers || []).filter((p) => !p.flareSeen && p.occ.length && !(self && p.id === self.unit)).sort((a, b) => Math.abs(a.floor - G.floor) - Math.abs(b.floor - G.floor) || a.floor - b.floor);
+  return l[0] ? { apt: l[0].id, who: l[0].occ[0].name } : null;
 }
 
 // ============================================================

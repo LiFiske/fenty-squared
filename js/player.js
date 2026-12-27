@@ -506,7 +506,7 @@ function interact(F, f) {
       const st = F.state.containers[f.id] || (F.state.containers[f.id] = { items: [], searched: false });
       if (st.searched) { openLoot(f, st); return; }
       const dur = f.cat === 'corpse' ? 1.6 : f.cat === 'extinguisher' ? 0.5 : 1.1;
-      P.search = { t: 0, dur, label: 'Searching ' + f.name + '...', done: () => { st.searched = true; G.stats.looted++; if (st.unit) { const p = G.building.units[st.unit]; if (p && st.items.some((i) => ITEMS[i.id].cat === 'gun')) p.looted = true; } openLoot(f, st); } };
+      P.search = { t: 0, dur, label: 'Searching ' + f.name + '...', done: () => { st.searched = true; G.stats.looted++; if (st.unit && st.items.some((i) => i.id === 'flare_gun')) G.building.units[st.unit].flareSeen = true; if (st.unit) { const p = G.building.units[st.unit]; if (p && st.items.some((i) => ITEMS[i.id].cat === 'gun')) p.looted = true; } openLoot(f, st); } };
       Audio.noise(0.4, 1200, 2, 0.15, 0.3, 'bandpass');
       return;
     }

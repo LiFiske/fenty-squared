@@ -44,6 +44,11 @@ function genLoot(rng, cat, tenant) {
   if (lt[cat]) rollTable(rng, lt[cat], out);
   return out;
 }
+function putCampGear(uid, conts, store) { // all of it together, in the closet or the dresser
+  const r = new RNG(hashStr('camp' + G.building.seed + uid)), l = conts.filter((c) => c.name === 'Closet' || c.name === 'Dresser'), c = r.pick(l.length ? l : conts.filter((q) => q.cat === 'closet').length ? conts.filter((q) => q.cat === 'closet') : conts), out = [];
+  for (const [id, n] of [['flare_gun', 1], ['survival_knife', 1], ['walking_stick', 2], ['mre', r.int(1, 3)], ['compass', 1]]) addStack(out, id, n);
+  const st = store[c.id]; st.items = out.concat(st.items); st.unit = uid;
+}
 function initFloorLoot(F) {
   const st = F.state; const rng = new RNG(G.building.seed * 7 + F.num * 131);
   const byUnit = {};
@@ -73,6 +78,7 @@ function initFloorLoot(F) {
       continue;
     }
     rollArchetypeLoot(rng, plan.tenant, conts, st.containers);
+    if (plan.hiker) putCampGear(uid, conts, st.containers);
     for (const e of plan.extra) {
       const c = pick(e.where); const items = st.containers[c.id].items;
       if (ITEMS[e.id].cat === 'gun') addGunLoot(items, e.id, e.mag);
@@ -178,7 +184,7 @@ function setNpcWeapon(e, id) {
   const m = makeItemMesh(id); m.rotation.x = Math.PI / 2; e.parts.hand.add(m);
 }
 function serializeEnts(list, F) {
-  return (list || ENT.list).filter((e) => !e.leaveWithPlayer).map((e) => ({ kind: e.kind, type: e.type, male: e.male, name: e.name, x: e.x, y: e.dead ? undefined : e.y || undefined, z: e.z, hp: e.hp, maxhp: e.maxhp, dead: e.dead, pose: e.dead ? ragSave(F || G.F, e) : undefined, unit: e.unit, seed: e.seed, hiding: e.hiding, follow: e.follow, stay: e.stay, hostile: e.hostile, mood: e.mood, used: e.used, weapon: e.weapon, ammo: e.ammo, limp: e.limp, look: e.look, tinder: e.tinder || undefined, boss: e.boss, lootId: e.lootId, talked: e.talked, recruited: e.recruited }));
+  return (list || ENT.list).filter((e) => !e.leaveWithPlayer).map((e) => ({ kind: e.kind, type: e.type, male: e.male, name: e.name, x: e.x, y: e.dead ? undefined : e.y || undefined, z: e.z, hp: e.hp, maxhp: e.maxhp, dead: e.dead, pose: e.dead ? ragSave(F || G.F, e) : undefined, unit: e.unit, seed: e.seed, hiding: e.hiding, follow: e.follow, stay: e.stay, hostile: e.hostile, mood: e.mood, used: e.used, weapon: e.weapon, ammo: e.ammo, limp: e.limp, look: e.look, tinder: e.tinder || undefined, boss: e.boss, lobby: e.lobby, chaser: e.chaser, lootId: e.lootId, talked: e.talked, recruited: e.recruited }));
 }
 
 // ---------------- noise ----------------

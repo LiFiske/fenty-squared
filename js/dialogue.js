@@ -39,7 +39,7 @@ function stdTree(own) {
   n.flirtFail = { text: T.flirtFail, opts: [{ t: T.cont, go: 'hub', fx: ['mood:-1'] }] };
   n.itemsOk = { text: T.itemsOk, opts: [{ t: T.cont, go: 'hub', fx: T.itemsFx || ['loot'] }] };
   n.itemsFail = { text: T.itemsFail, opts: [{ t: T.cont, go: 'hub' }] };
-  n.info = { text: (npc) => (T.info + ' ' + gunHint(npc)).trim(), opts: [{ t: T.cont, go: 'hub', fx: ['info'] }] };
+  n.info = { text: (npc) => (T.info + ' ' + rumor(npc)).trim(), opts: [{ t: T.cont, go: 'hub', fx: ['info'] }] };
   n.intOk = { text: T.intOk, opts: [{ t: T.intYes, go: 'bye', fx: ['loot', 'mood:-2'] }] };
   n.intFail = { text: T.intFail, opts: [{ t: '[Fight]', fx: ['hostile', 'end'] }, { t: T.intBack, go: 'hub', fx: ['mood:-1'] }] };
   n.attack = { text: T.attackText, opts: [{ t: '[Fight]', fx: ['hostile', 'end'] }] };
@@ -48,6 +48,13 @@ function stdTree(own) {
   return { start: 'greet', nodes: n };
 }
 
+// what people know: a flare gun, the crowbar, or a gun. The same person always tells you the same kind of thing
+function rumor(npc) {
+  const k = hashStr('rumor' + (npc.seed || npc.name)) % 100, f = k < 35 && !invCount('flare_gun') ? findFlareHint(npc) : null;
+  if (f) return `<i>They tell you ${f.who} in room <b>${f.apt}</b> goes hiking and keeps a flare gun with the camping gear.</i>`;
+  if (k < 70 && !invCount('crowbar')) return '<i>They tell you the front doors are chained shut, and that there is a crowbar in the maintenance room on the ground floor.</i>';
+  return gunHint(npc);
+}
 function gunHint(npc) {
   const h = (typeof findGunHint === 'function') ? findGunHint(npc) : null;
   if (!h) return '<i>They do not know where any guns are.</i>';
