@@ -79,7 +79,7 @@ function buildHead(o, head, M) { // M: materials { skin, hair, lam }
   if (!HAIRDROP[o.hairStyle]) for (const s of sides) { const e = mesh(gSph(0.026), skin, s * (headSec(K, 0.12)[0] + 0.002), 0.117, -0.008, head, 0.3, 1.05, 0.68); e.rotation.set(-0.12, s * 0.35, 0); }
   // eyes: white, iris, pupil, and an upper lid so nobody stares
   const ex = fem ? 0.0365 : 0.037, ey = 0.126, ez = Z(ex, ey) - 0.0112, big = fem ? 1.08 : 1;
-  const lidMat = o.zombie ? lam(0x4a6a48) : fem && o.blush ? lam(shadeHex(o.skin, 0.72), null, true) : skin, iris = lam(IRIS[Math.abs(o.skin + o.hair) % IRIS.length]);
+  const lidMat = o.zombie ? lam(0x4a6a48) : fem && o.blush ? lam(shadeHex(o.skin, 0.72), null, true) : skin, iris = lam(o.iris || IRIS[Math.abs(o.skin + o.hair) % IRIS.length]);
   if (o.moveEyes) head.userData.eyes = [];
   for (const s of sides) {
     mesh(gSph(0.0205, 16, 12), lam(o.zombie ? 0xd8d8b0 : 0xf4f4f0), s * ex, ey, ez, head, big, 0.82 * big, 0.8);

@@ -105,7 +105,7 @@ function updateBurning(F, dt) {
     b.snd -= dt; if (b.snd <= 0 && d < 16) { b.snd = 0.3 + Math.random() * 0.35; crackle(e.x, (e.y || 0) + 0.8, e.z, 0.6 * k); }
     if (e.dead) continue;
     e.hp -= BURN.dps * dt;
-    if (e.burnGen < BURN.gens && !e.burnGave && Math.random() < BURN.spread * dt) for (const o of ENT.list) if (o !== e && o.kind === 'zombie' && !o.dead && !(o.burn > 0) && sameLevel(e, o) && dist2(o.x, o.z, e.x, e.z) < BURN.reach) { igniteEnt(o, e.burnBy, e.burnGen + 1); e.burnGave = true; break; }
+    if (e.burnGen < BURN.gens && !e.burnGave && Math.random() < BURN.spread * dt) for (const o of ENT.list) if (o !== e && o.kind === 'zombie' && !o.dead && !(o.burn > 0) && sameLevel(e, o) && dist2(o.x, o.z, e.x, e.z) < BURN.reach && losClear(F, e.x, e.z, o.x, o.z, true)) { igniteEnt(o, e.burnBy, e.burnGen + 1); e.burnGave = true; break; }
     if (e.hp <= 0) killEnt(F, e, 0, 1, e.burnBy, { style: 'burn' });
   }
 }

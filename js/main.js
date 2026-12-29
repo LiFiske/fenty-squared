@@ -146,7 +146,7 @@ function unloadFloor() {
   scene.remove(G.F.group); scene.remove(G.F.dyn);
   G.F.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); G.F.dyn.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); // shared shapes simply upload again when next drawn
   if (G.F.lvA) { G.F.lvA.dispose(); G.F.lvB.dispose(); }
-  ENT.list = []; ENT.projectiles = []; ENT.particles = []; ENT.decals = []; ENT.fires = [];
+  ENT.list = []; ENT.projectiles = []; ENT.particles = []; ENT.decals = []; ENT.gibs = []; ENT.fires = [];
   G.F = null; clearFires();
 }
 function loadFloor(f, arriveStair, companions) {
@@ -318,7 +318,7 @@ function loop() {
     G.time += dt;
     updatePlayer(G.F, dt);
     updateEntities(G.F, dt);
-    updateDoors(G.F, dt);
+    updateGore(G.F, dt); updateDoors(G.F, dt);
     updateElevators(G.F, dt);
     updateStairs(G.F, dt);
     if (!G.introDone) updateIntro(dt);

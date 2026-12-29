@@ -155,23 +155,25 @@ function bx(w, h, d, mat, x, y, z, parent) {
 }
 const SKINS = [0xf1c8a8, 0xe0ac88, 0xc68a62, 0x9a6440, 0x6e4428, 0xf6d6bc];
 const FAIR_SKINS = [0xf6dccb, 0xf3d2bd, 0xf8e2d4, 0xf0cdb6];
+const BROWN_SKINS = [0x9a6440, 0x865233, 0x6e4428, 0x553220, 0x40261a], DARK_HAIRS = [0x2a1a10, 0x3a2416, 0x4a3020, 0x111111, 0x1a1210];
 const HAIRS = [0x2a1a10, 0x4a3020, 0x7a5a30, 0xc8a060, 0x111111, 0x8a3a20, 0x888888];
 
-const CHUCK_SKIN = 0xefc3a2, CHUCK_LOOK = { skin: CHUCK_SKIN, hair: 0x957a4e, hairStyle: 'short', mustache: true, shirt: 0x5a6a3a, pants: 0x4a5030, camo: true };
+const CHUCK_SKIN = 0xefc3a2, CHUCK_LOOK = { skin: CHUCK_SKIN, hair: 0x957a4e, hairStyle: 'short', mustache: true, shirt: 0x5a6a3a, pants: 0x4a5030, camo: true, fat: 0, build: 1 };
 function looksFor(type, male, rng, zombie, variant) {
   const o = { variant, skin: rng.pick(SKINS), hair: rng.pick(HAIRS), shirt: 0x557799, pants: 0x334455, hairStyle: male ? 'short' : rng.pick(['long', 'long', 'bob', 'pony']), glasses: false, build: 1, height: male ? 1 : 0.95, female: !male, zombie };
+  const b1 = rng.next(), b2 = rng.next(), some = (p, a, b) => { o.fat = b1 < p ? a + (b - a) * b2 : 0; o.build = b1 < p ? 1.02 : 0.86 + b2 * 0.18; }; some(0.25, 0.1, 0.45); // body: the same draws for a person and the zombie they become
   switch (type) {
-    case 'bugman': o.build = 0.72; o.skin = 0xe8c8b0; o.acne = true; o.glasses = true; o.hairStyle = 'thin'; o.shirt = rng.pick([0x30303a, 0x5a2a6a, 0x2a4a2a]); o.pants = 0x5a5a4a; o.graphic = rng.pick([0xff4040, 0x40c0ff, 0xffcc00]); break;
+    case 'bugman': o.fat = 0; o.build = 0.72; o.skin = 0xe8c8b0; o.acne = true; o.glasses = true; o.hairStyle = 'thin'; o.shirt = rng.pick([0x30303a, 0x5a2a6a, 0x2a4a2a]); o.pants = 0x5a5a4a; o.graphic = rng.pick([0xff4040, 0x40c0ff, 0xffcc00]); break;
     case 'student': o.shirt = rng.pick([0xd83a2a, 0x2a5ad0, 0xe0b020, 0x20a050]); o.pants = 0x2a4a9a; o.hood = true; break;
-    case 'normie': o.shirt = rng.pick([0x3a8ae0, 0xe05a5a, 0x30b8a0, 0xffffff, 0xf0a030]); o.pants = rng.pick([0x2a4a9a, 0xc0a070, 0x222222]); o.cap = male && rng.chance(0.5); break;
-    case 'egirl': { const v = o.variant !== undefined ? EGIRLS[o.variant] : rng.pick(EGIRLS); Object.assign(o, v, { female: true, blush: true, build: rng.range(0.86, 0.95), height: rng.range(0.92, 0.985), hair: rng.pick(v.hair), shirt: rng.pick(v.shirt), pants: rng.pick(v.pants) }); } o.skin = rng.pick(FAIR_SKINS); o.bust = true; break;
-    case 'doctor': o.shirt = 0x6ab0b0; o.pants = 0x6ab0b0; o.coat = 0xf4f4f4; break;
-    case 'programmer': o.shirt = rng.pick([0x222222, 0x3a3a5a]); o.pants = 0x4a4a4a; o.headset = rng.chance(0.6); o.glasses = rng.chance(0.5); o.build = rng.chance(0.4) ? 1.2 : 0.9; break;
-    case 'foreigner': o.shirt = rng.pick([0x8a6a4a, 0x6a6a8a, 0xaa4444, 0x447766, 0xccaa66]); o.pants = rng.pick([0x444444, 0x3a3a3a, 0x5a4a3a]); o.track = rng.chance(0.5); break;
-    case 'veteran': o.shirt = 0x5a6a3a; o.pants = 0x4a5030; o.hairStyle = male ? 'buzz' : 'pony'; o.hair = rng.pick([0x888888, 0x5a4a3a]); o.camo = true; if (zombie) o.tone = rng.pick(SKINS); break;
+    case 'normie': o.shirt = rng.pick([0x3a8ae0, 0xe05a5a, 0x30b8a0, 0xffffff, 0xf0a030]); o.pants = rng.pick([0x2a4a9a, 0xc0a070, 0x222222]); o.cap = male && rng.chance(0.5); o.build = 1; o.fat = b1 < 0.34 ? b2 * 0.12 : b1 < 0.68 ? 0.22 + b2 * 0.33 : 0.65 + b2 * 0.35; break; // a third normal, a third heavy, a third obese
+    case 'egirl': { const v = o.variant !== undefined ? EGIRLS[o.variant] : rng.pick(EGIRLS); Object.assign(o, v, { female: true, blush: true, fat: 0, build: rng.range(0.86, 0.95), height: rng.range(0.92, 0.985), hair: rng.pick(v.hair), shirt: rng.pick(v.shirt), pants: rng.pick(v.pants) }); } o.skin = rng.pick(FAIR_SKINS); o.bust = true; break;
+    case 'doctor': o.shirt = 0x6ab0b0; o.pants = 0x6ab0b0; o.coat = 0xf4f4f4; some(0.12, 0.2, 0.35); if (!o.fat) o.build = 0.8 + b2 * 0.2; break; // mostly thin to average
+    case 'programmer': o.shirt = rng.pick([0x222222, 0x3a3a5a]); o.pants = 0x4a4a4a; o.headset = rng.chance(0.6); o.glasses = rng.chance(0.5); { const big = rng.chance(0.4); o.build = big ? 1 : 0.9; o.fat = big ? 0.35 + b2 * 0.45 : 0; } break;
+    case 'foreigner': o.shirt = rng.pick([0x8a6a4a, 0x6a6a8a, 0xaa4444, 0x447766, 0xccaa66]); o.pants = rng.pick([0x444444, 0x3a3a3a, 0x5a4a3a]); o.track = rng.chance(0.5); o.hair = rng.pick(DARK_HAIRS); o.skin = rng.pick(BROWN_SKINS); o.iris = rng.pick([0x4a2c16, 0x5c3a1e, 0x38200f]); break;
+    case 'veteran': some(0.3, 0.1, 0.35); o.build = 1 + b2 * 0.08; o.shirt = 0x5a6a3a; o.pants = 0x4a5030; o.hairStyle = male ? 'buzz' : 'pony'; o.hair = rng.pick([0x888888, 0x5a4a3a]); o.camo = true; if (zombie) o.tone = rng.pick(SKINS); break;
     case 'chuck': Object.assign(o, CHUCK_LOOK); break; // the player
-    case 'guard': o.shirt = 0x68704e; o.pants = 0x5c6444; o.hairStyle = male ? 'buzz' : 'pony'; o.camo = o.helmet = true; break; // National Guard
-    case 'dj': o.shirt = 0x1a1a22; o.pants = 0x2a2a34; o.graphic = 0x2ad8ff; o.hair = 0x2a1a10; o.hairStyle = 'short'; o.headset = o.dj = true; break; // Pete
+    case 'guard': o.fat = 0; o.build = 1; o.shirt = 0x68704e; o.pants = 0x5c6444; o.hairStyle = male ? 'buzz' : 'pony'; o.camo = o.helmet = true; break; // National Guard
+    case 'dj': o.fat = 0.12; o.build = 1; o.shirt = 0x1a1a22; o.pants = 0x2a2a34; o.graphic = 0x2ad8ff; o.hair = 0x2a1a10; o.hairStyle = 'short'; o.headset = o.dj = true; break; // Pete
     case 'agent': o.shirt = 0xffffff; o.pants = 0x222222; o.tie = true; break;
   }
   if (zombie) {
@@ -216,14 +218,18 @@ function mesh(geo, mat, x, y, z, parent, sx, sy, sz) { const m = new THREE.Mesh(
 
 // Torso silhouettes as [radius, height above the hip joint]: hips, waist, ribcage, chest, shoulder slope, neck base
 const TORSO_M = [[0, -0.09], [0.1, -0.085], [0.155, -0.04], [0.165, 0.04], [0.152, 0.14], [0.148, 0.22], [0.16, 0.31], [0.176, 0.4], [0.188, 0.46], [0.18, 0.5], [0.14, 0.535], [0.085, 0.56], [0.05, 0.575], [0, 0.58]];
-const COAT_PROF = (p) => [[0.2, -0.36], [0.19, -0.1]].concat(p.filter(([r, y]) => y >= -0.04).map(([r, y]) => [r * 1.02 + 0.006, y]));
+const COAT_PROF = (p) => [[0.2 + 0.016 * (p.fat || 0), -0.36], [0.19 + 0.02 * (p.fat || 0), -0.1]].concat(p.filter(([r, y]) => y >= -0.04).map(([r, y]) => [r * 1.02 + 0.006, y]));
 function profR(p, y) {
   for (let i = 1; i < p.length; i++) { const [r0, y0] = p[i - 1], [r1, y1] = p[i]; if (y <= y1) return y1 === y0 ? r1 : r0 + (r1 - r0) * Math.max(0, (y - y0) / (y1 - y0)); }
   return p[p.length - 1][0];
 }
+// the same bodies, heavier. n: 0..5 steps of weight, so shapes can be shared
+const _fatK = {}, bump = (y, c, w) => Math.exp(-(y - c) * (y - c) / (w * w));
+function fatM(n) { if (!n) return TORSO_M; if (_fatK['m' + n]) return _fatK['m' + n]; const f = n / 5, q = []; for (let i = 0; i < TORSO_M.length; i++) { const [r, y] = TORSO_M[i]; q.push([r < 0.001 ? r : r + f * (0.115 * bump(y, 0.13, 0.17) + 0.03 * bump(y, 0.42, 0.13) + (y > 0.52 ? 0.018 : 0)), y]); } q.fat = n; return (_fatK['m' + n] = q); }
+function fatF(K, id, n, hem = 0) { /* hem: a coat hangs clear of the thighs */ if (!n) return K; if (_fatK[id + n]) return _fatK[id + n]; const f = n / 5, q = K.map(([y, w, a, b]) => [y, w + f * (hem * (y < 0 ? 1 : 0) + 0.105 * bump(y, 0.1, 0.17) + 0.03 * bump(y, 0.42, 0.12)), a + f * (hem * (y < 0 ? 1 : 0) + 0.12 * bump(y, 0.13, 0.15) + 0.02 * bump(y, 0.4, 0.1)), b + f * (hem * (y < 0 ? 1 : 0) + 0.06 * bump(y, 0.0, 0.14) + 0.025 * bump(y, 0.35, 0.15))]); return (_fatK[id + n] = q); }
 // a lathe of the profile between heights a and b (cut ends are interpolated), cached
 function gLathe(p, a, b) {
-  const k = 'L' + p.length + ':' + p[0][1] + ':' + p[2][0] + ':' + a + ':' + b; if (_geo[k]) return _geo[k];
+  const k = 'L' + (p.fat || 0) + ':' + p.length + ':' + p[0][1] + ':' + p[2][0] + ':' + a + ':' + b; if (_geo[k]) return _geo[k];
   const pts = [];
   if (a > p[0][1]) pts.push(new THREE.Vector2(profR(p, a), a));
   for (const [r, y] of p) if (y > a && y < b) pts.push(new THREE.Vector2(r, y));
@@ -316,14 +322,14 @@ function makeHumanoid(o) {
   const body = new THREE.Group(); g.add(body); body.scale.set(1, H, 1);
   const HIP = 0.92, tw = (fem ? 0.34 : 0.4) * B;
   // ---- torso: one smooth lathed body (hips -> waist -> chest -> shoulder slope -> neck base) ----
-  const prof = TORSO_M, zs = B > 1.1 ? 0.72 : 0.62, xs = B;
+  const fat = o.top ? 0 : Math.round((o.fat || 0) * 5), ff = fat / 5, prof = fatM(fat), zs = 0.62 + 0.24 * ff, xs = B, BF = fatF(BODY_F, 'b', fat), CF = fatF(COAT_F, 'c', fat, 0.06);
   const rAt = (y) => profR(prof, y);
   const frontZ = (y) => rAt(y) * zs; // surface depth at height y
   const torso = new THREE.Group(); torso.position.set(0, HIP, 0); body.add(torso);
   const dz = 0.45 + 0.55 * B, amp = o.top === 'bigtee' ? 0.034 : o.bust ? 0.062 : o.coat ? 0.03 : 0.036;
-  const patch = (w, h, mat, x, y, off) => mesh(gPatchF(BODY_F, x, y, w, h, (off || 0.004) + (o.coat ? 0.012 : 0), amp), mat, 0, 0, 0, torso, xs, 1, dz);
+  const patch = (w, h, mat, x, y, off) => mesh(gPatchF(BF, x, y, w, h, (off || 0.004) + (o.coat ? 0.012 : 0), amp), mat, 0, 0, 0, torso, xs, 1, dz);
   if (fem) {
-    const L = (y0, y1, off, mat) => mesh(gLoft('b', BODY_F, y0, y1, off, amp), mat, 0, 0, 0, torso, xs, 1, dz);
+    const L = (y0, y1, off, mat) => mesh(gLoft('b' + fat, BF, y0, y1, off, amp), mat, 0, 0, 0, torso, xs, 1, dz);
     L(-0.105, 0.13, o.top ? 0.003 : 0, pants); if (!o.top || o.bottom === 'cargo' || o.bottom === 'jeans') L(0.086, o.top ? 0.133 : 0.114, o.top ? 0.008 : 0.005, lam(0x1a1a1a)); if (!o.coat && (!o.top || o.bottom === 'cargo' || o.bottom === 'jeans')) patch(0.036, 0.026, lam(0xc8a040), 0, o.top ? 0.11 : 0.1, o.top ? 0.011 : 0.007);
     if (o.top) {
       const K = (name, k, y0, y1, off, mat, a = amp) => mesh(gLoft(name, k, y0, y1, off, a), mat, 0, 0, 0, torso, xs, 1, dz), dot = (x, y, r, mat, off) => mesh(gSph(r), mat, x * xs, y, frontF(BODY_F, x, y, off, amp) * dz, torso, 1, 1, 0.6);
@@ -343,15 +349,15 @@ function makeHumanoid(o) {
     } else if (o.bust) { // scoop-neck top on two straps
       L(0.3, 0.585, 0, skin); L(0.1, 0.412, 0.004, shirt); for (const sx of [-1, 1]) patch(0.02, 0.11, shirt, sx * 0.082, 0.455, 0.004);
     } else { L(0.1, 0.545, 0.003, shirt); L(0.53, 0.585, 0, skin); }
-    if (o.coat) mesh(gLoft('c', COAT_F, -0.38, 0.55, 0.013, amp), lam(o.coat), 0, 0, 0, torso, xs, 1, dz);
+    if (o.coat) mesh(gLoft('c' + fat, CF, -0.38, 0.55, 0.013, amp), lam(o.coat), 0, 0, 0, torso, xs, 1, dz);
   } else {
   mesh(gLathe(prof, -1, 0.12), pants, 0, 0, 0, torso, xs, 1, zs);
-  mesh(gLathe(prof, 0.08, 9), shirt, 0, 0, 0, torso, xs * 1.012, 1, zs * 1.012);
-  if (B > 1.1) mesh(gSph(0.13), shirt, 0, 0.2, frontZ(0.2) - 0.07, torso, xs, 1.0, 0.75); // belly
+  mesh(gLathe(prof, 0.08, 9), shirt, 0, 0, 0, torso, xs * (1.012 + 0.03 * ff), 1, zs * (1.012 + 0.03 * ff));
+  if (fat > 1 && !o.coat) mesh(gSph(0.13, 20, 14), shirt, 0, 0.17, frontZ(0.17) - 0.13 + 0.026 * ff, torso, 1.3 + 0.35 * ff, 1.25, 1.02); // a belly that hangs over the belt
   mesh(gCyl(1, 1, 0.032), lam(0x1a1a1a), 0, 0.1, 0, torso, rAt(0.1) * xs * 1.03, 1, rAt(0.1) * zs * 1.05); // belt
   mesh(gRBox(0.045, 0.03, 0.012), lam(0xc8a040), 0, 0.1, frontZ(0.1) * 1.05 + 0.004, torso); // buckle
   }
-  const front = (w, h, col, x, y) => fem ? patch(w, Math.min(h, 0.32), lam(col), x, Math.min(y, 0.34), 0.008) : mesh(gRBox(w, h, 0.012), lam(col), x, y, frontZ(y) * (o.coat ? 1.07 : 1) + (B > 1.1 && y < 0.32 ? 0.03 : 0.004), torso);
+  const front = (w, h, col, x, y) => fem ? patch(w, Math.min(h, 0.32), lam(col), x, Math.min(y, 0.34), 0.008) : mesh(gRBox(w, h, 0.012), lam(col), x, y, frontZ(y) * (o.coat ? 1.07 : 1) + (fat > 1 && y < 0.32 && !o.coat ? 0.036 * ff + 0.004 : 0.004), torso);
   if (o.coat) { const cm = lam(o.coat); if (!fem) mesh(gLathe(COAT_PROF(prof), -1, 9), cm, 0, 0, 0, torso, xs * 1.04, 1, zs * 1.06); front(0.06, 0.4, o.shirt, 0, 0.33); }
   if (o.graphic) front(0.15, 0.13, o.graphic, 0, 0.34);
   if (o.camo) { front(0.1, 0.09, 0x3a4a2a, -0.08, 0.2); front(0.09, fem ? 0.07 : 0.1, fem ? 0x3a4a2a : 0x6a5a3a, fem ? 0.05 : 0.09, fem ? 0.26 : 0.38); }
@@ -360,9 +366,9 @@ function makeHumanoid(o) {
   if (o.hood) mesh(gSph(0.12), shirt, 0, fem ? 0.535 : 0.56, fem ? -0.065 : -0.08, torso, fem ? 0.78 : 1.25, 0.6, fem ? 0.42 : 0.75);
   // ---- legs: tapered thigh, knee, calf, shoe ----
   const leg = (sx) => {
-    const hip = new THREE.Group(); hip.position.set(sx * (fem ? 0.08 : 0.09) * Math.min(B, 1.15), HIP, 0); body.add(hip);
+    const hip = new THREE.Group(); hip.position.set(sx * ((fem ? 0.08 : 0.09) * Math.min(B, 1.15) + 0.032 * ff), HIP, 0); body.add(hip);
     if (fem) {
-      const lw = lerp(1, Math.min(1.2, B), 0.75), knee = new THREE.Group(); knee.position.set(0, -0.44, 0); hip.add(knee);
+      const lw = lerp(1, Math.min(1.2, B), 0.75) * (1 + 0.42 * ff), knee = new THREE.Group(); knee.position.set(0, -0.44, 0); hip.add(knee);
       mesh(gLimb('thigh', LIMB_F.thigh), pants, 0, 0, 0, hip, lw, 1, lw); mesh(gLimb('shin', LIMB_F.shin), o.bottom === 'shorts' ? skin : pants, 0, 0, 0, knee, lw, 1, lw);
       if (o.boots) { mesh(gLimb('boot', LIMB_F.boot), shoe, 0, 0, 0, knee, lw * 1.06, 1, lw * 1.06); mesh(gRBox(0.074, 0.03, 0.205), lam(0x26242a), 0, -0.455, 0.033, knee); }
       if (o.bottom === 'shorts') mesh(gLimb('boot', LIMB_F.boot), lam(0xf0f0ee), 0, -0.13, 0, knee, lw * 0.9, 0.7, lw * 0.9); // socks
@@ -370,7 +376,7 @@ function makeHumanoid(o) {
       mesh(gCap(0.03, 0.12), shoe, 0, -0.438, 0.04, knee, 1.18, 1, 1).rotation.x = Math.PI / 2; mesh(gSph(0.036), shoe, 0, -0.425, -0.012, knee, 0.95, 1.05, 1.2); mesh(gRBox(0.068, 0.014, 0.2), lam(0x3a3632), 0, -0.463, 0.033, knee);
       return [hip, knee];
     }
-    const lw = Math.min(1.25, B * (fem ? 1.04 : 1));
+    const lw = Math.min(1.25, B) * (1 + 0.42 * ff);
     mesh(gSph(0.082), pants, 0, -0.02, 0, hip, lw);
     mesh(gCyl(0.082, 0.058, 0.42), pants, 0, -0.22, 0, hip, lw, 1, lw);
     const knee = new THREE.Group(); knee.position.set(0, -0.44, 0); hip.add(knee);
@@ -383,13 +389,13 @@ function makeHumanoid(o) {
   };
   const [legL, kneeL] = leg(-1), [legR, kneeR] = leg(1);
   // ---- arms: the shoulder joint sits inside the torso's shoulder slope; arms hang slightly out from the body ----
-  const sleeve = o.coat ? lam(o.coat) : shirt; const aw = Math.max(0.85, Math.min(1.25, B));
+  const sleeve = o.coat ? lam(o.coat) : shirt; const aw = Math.max(0.85, Math.min(1.25, B)) * (1 + 0.38 * ff);
   const shY = fem ? 0.468 : 0.485;
   const arm = (sx) => {
-    const sh = new THREE.Group(); sh.position.set(sx * ((fem ? secF(BODY_F, shY)[0] : rAt(shY)) * xs - (fem ? 0.018 : 0.035)), shY, fem ? -0.008 : 0); torso.add(sh);
-    const t = new THREE.Group(); t.rotation.z = sx * (fem ? (o.top === 'bigtee' || o.bottom === 'ruffle' ? 0.19 : o.top ? 0.14 : 0.1) : 0.07); sh.add(t); // rest splay so hands clear the hips
+    const sh = new THREE.Group(); sh.position.set(sx * ((fem ? secF(BF, shY)[0] : rAt(shY)) * xs - (fem ? 0.018 : 0.035)), shY, fem ? -0.008 : 0); torso.add(sh);
+    const t = new THREE.Group(); t.rotation.z = sx * (fem ? (o.top === 'bigtee' || o.bottom === 'ruffle' ? 0.19 : o.top ? 0.14 : 0.1 + 0.27 * ff) : 0.07 + 0.27 * ff); sh.add(t); // rest splay so hands clear the hips
     if (fem) {
-      const w = lerp(1, Math.min(1.2, B), 0.6), el = new THREE.Group(); el.position.set(0, -0.29, 0); t.add(el);
+      const w = lerp(1, Math.min(1.2, B), 0.6) * (1 + 0.42 * ff), el = new THREE.Group(); el.position.set(0, -0.29, 0); t.add(el);
       const long = o.top === 'henley' || o.top === 'sweater';
       if (long) { mesh(gLimb('upper', LIMB_F.upper), sleeve, 0, 0, 0, t, w * 1.13, 1, w * 1.13); mesh(gLimb('fore', LIMB_F.fore), sleeve, 0, 0, 0, el, w * 1.16, 0.97, w * 1.16); }
       else if (o.top === 'corset' || o.top === 'classic') { mesh(gLimb('upper', LIMB_F.upper), skin, 0, 0, 0, t, w, 1, w); if (o.top === 'corset') for (const y of [-0.055, -0.085]) mesh(gSph(0.055), sleeve, 0, y, 0, t, 1.05, 0.42, 1.05); }
@@ -418,12 +424,13 @@ function makeHumanoid(o) {
   if (fem) mesh(gCyl(0.037, 0.044, 0.17), skin, 0, 0.605, -0.008, torso, 1, 1, 0.98).rotation.x = 0.08; else mesh(gCyl(0.045, 0.054, 0.16), skin, 0, 0.6, -0.008, torso, 1, 1, 0.95);
   const head = new THREE.Group(); head.position.set(0, 0.61, 0.004); torso.add(head);
   buildHead(o, head, { skin, hair, lam });
+  if (ff) { head.scale.set(1 + 0.13 * ff, 1, 1 + 0.06 * ff); if (fat > 1) { mesh(gSph(0.05), skin, 0, 0.012, 0.03, head, 1.15 + 0.35 * ff, 0.6 + 0.25 * ff, 1.05); for (const s of [-1, 1]) mesh(gSph(0.03), skin, s * 0.047, 0.058, 0.05, head, 1, 1.05 + 0.2 * ff, 0.8 + 0.3 * ff); } mesh(gCyl(0.05, 0.062, 0.12), skin, 0, 0.59, -0.006, torso, 1 + 0.45 * ff, 1, 1 + 0.35 * ff); } // jowls and a thicker neck
   if (o.zombie) { // blood, a torn sleeve, a grey pallor
     const bm = lam(0x5a0808);
     mesh(gSph(0.022), bm, 0.012, 0.034, 0.084, head, 1.3, 1.5, 0.45);
     if (fem) { patch(0.12, 0.13, bm, -0.05, 0.3, 0.007); patch(0.06, 0.1, bm, 0.06, 0.17, 0.007); } else {
     mesh(gRBox(tw * 0.5, 0.16, 0.01), bm, -0.04, 0.36, frontZ(0.36) + 0.004, torso);
-    mesh(gRBox(0.07, 0.13, 0.01), bm, 0.08, 0.16, frontZ(0.16) + (B > 1.1 ? 0.03 : 0.004), torso); }
+    mesh(gRBox(0.07, 0.13, 0.01), bm, 0.08, 0.16, frontZ(0.16) + (o.coat ? 0.02 : 0) + (fat > 1 && !o.coat ? 0.036 * ff + 0.004 : 0.004), torso); }
   }
   bakeBody(g);
   return { group: g, body, parts: { legL, legR, kneeL, kneeR, armL, armR, elbowL, elbowR, head, torso, hand } };

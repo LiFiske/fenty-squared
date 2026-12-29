@@ -167,7 +167,7 @@ body.cine-late #cine-skip { display: none; }
 #grapple-key b { display: block; padding: 10px 46px; border: 2px solid #fff; border-radius: 6px; color: #fff; font-size: 24px; letter-spacing: 6px; background: rgba(0,0,0,0.45); text-shadow: 0 0 8px #000; animation: mash 0.18s infinite alternate; }
 @keyframes mash { from { transform: translateY(0); } to { transform: translateY(5px) scale(0.96); } }
 body.grapple #grapple-key { display: block; }
-body.grapple #crosshair, body.grapple #prompt, body.grapple #progress, body.grapple #weapon { visibility: hidden; }
+body.grapple #crosshair, body.grapple-fin #crosshair, body.grapple #prompt, body.grapple-fin #prompt, body.grapple #progress, body.grapple-fin #progress, body.grapple #weapon, body.grapple-fin #weapon { visibility: hidden; }
 /* looking through a door */
 #peephole.far { background: radial-gradient(circle at 50% 50%, transparent 0, transparent 19vmin, rgba(0,0,0,0.65) 22vmin, #000 24vmin); }
 body.peep #hud > *:not(#subtitle):not(#log):not(#damage):not(#stats) { visibility: hidden; }

@@ -106,7 +106,7 @@ function splatWall(F, x, y, z, dx, dz, s) {
     const a = Math.random() * 6.28, d = i ? Math.random() * 0.3 * k : 0, r = (i ? 0.015 + Math.random() * 0.04 : 0.07) * k, ox = Math.cos(a) * d, oy = Math.sin(a) * d;
     const m = new THREE.Mesh(_splat, MAT.blood); m.scale.set(r, r * (1 + Math.random() * (i ? 0.8 : 1.6)), 1);
     m.position.set(px + w.nx * 0.012 - w.nz * ox, shaftAt(F, x, z) ? py + oy : clamp(py + oy, 0.05, WALL_H - 0.05), pz + w.nz * 0.012 + w.nx * ox); m.lookAt(m.position.x + w.nx, m.position.y, m.position.z + w.nz);
-    G.F.dyn.add(m); ENT.decals.push(m); if (ENT.decals.length > 160) G.F.dyn.remove(ENT.decals.shift());
+    G.F.dyn.add(m); ENT.decals.push(m); if (ENT.decals.length > 260) G.F.dyn.remove(ENT.decals.shift());
   }
 }
 

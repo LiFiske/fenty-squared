@@ -150,7 +150,7 @@ function npcScript(F, e, dt) {
   // going for the gun
   if (S.look > 0) { S.look -= dt; e.moving = false; e.rot += Math.sin(S.t * 7) * dt * 5; return; }
   const inWay = pd < 1.15 && P.hp > 0 && losClear(F, e.x, e.z, P.x, P.z, true);
-  if ((inWay || e.hostile && pd < 1.4) && e.atkCd <= 0) { // hands off
+  if ((inWay || e.hostile && pd < 1.4 && losClear(F, e.x, e.z, P.x, P.z, true)) && e.atkCd <= 0) { // hands off
     e.atkCd = 1.05; e.swing = 0.3; e.rot = Math.atan2(P.x - e.x, P.z - e.z); Audio.on(e, () => Audio.punch()); damagePlayer(6 + Math.random() * 4, e); P.shake = Math.max(P.shake, 0.35);
   }
   if (e.atkCd > 0.75) { e.moving = false; return; }
@@ -171,8 +171,7 @@ function updateRace() {
 function peephole() {
   G.introResolved = true; G.state = 'peephole'; Input.unlock();
   const F = G.F, d = G.introDoor, P = G.player; G.introDoor = null;
-  G.savedView = { x: P.x, z: P.z, y: P.y, yaw: P.yaw, pitch: P.pitch };
-  P.x = d.cx; P.z = d.cz - 0.1; P.y = 0; P.yaw = 0; P.pitch = -0.05;
+  G.introPeep = { x: d.cx, z: d.cz - 0.1 }; P.x = d.cx; P.z = d.cz + 0.55; P.y = 0; P.yaw = 0; P.pitch = 0; // only the view goes through the door. He stays behind it
   $('peephole').classList.remove('hidden'); $('crosshair').style.display = 'none'; G.camera.fov = 115; G.camera.updateProjectionMatrix(); G.vmRoot.visible = false;
   subtitle(CYN, KNOCK_LINES[0], 4);
   const z = G.introZombie; const girl = G.introGirl;
@@ -193,7 +192,7 @@ function peephole() {
       clearInterval(iv);
       turnGirl(false);
       $('peephole').classList.add('hidden'); $('crosshair').style.display = ''; G.camera.fov = G.settings.fov; G.camera.updateProjectionMatrix(); G.vmRoot.visible = true;
-      Object.assign(P, G.savedView); P.x = d.cx; P.z = d.cz + 1.0; P.yaw = Math.PI; P.y = 0;
+      G.introPeep = null; P.pitch = 0; P.x = d.cx; P.z = d.cz + 1.0; P.yaw = Math.PI; P.y = 0;
       G.state = 'play'; requestLock();
       G.introDone = true; G.introZombie.state = 'idle'; G.introZombie.held = false;
       setObjective('Get to the ground floor. ' + openStairText(13));

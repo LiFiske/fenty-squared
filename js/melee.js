@@ -107,12 +107,13 @@ function meleeTarget(F, range) {
   }
   return best;
 }
+function aimAt(e, y) { const c = G.camera.position, x = e.x - c.x, Y = (e.y || 0) + y - c.y, z = e.z - c.z, l = Math.hypot(x, Y, z) || 1; return [x / l, Y / l, z / l]; }
 function meleeHit(F, it, b) {
   const P = G.player, d = viewDir(), m = curMove(b), q = b.q || 0, heavy = b.heavy, best = meleeTarget(F, it.range + 0.2 * q), last = !heavy && b.step % 3 === 2; // the third blow of a combo lands harder
   const wear = heavy && q >= 0.5 ? HEAVY.wear : 1;
   if (best) {
     const crit = Math.random() < 0.15, kn = (it.knock || 1) * (1 + 0.6 * q) + (last ? 0.7 : 0) + 1.8 * q;
-    damageEnt(F, best, it.dmg * lerp(1, HEAVY.dmg, q) * (crit ? 1.6 : 1), P.x, P.z, kn, crit, P, { style: m.rag, side: m.side, heavy: q, power: clamp(0.85 + (it.knock || 1) * 0.15 + (last ? 0.15 : 0) + q * 0.6, 0.85, 1.9) });
+    damageEnt(F, best, it.dmg * lerp(1, HEAVY.dmg, q) * (crit ? 1.6 : 1), P.x, P.z, kn, crit, P, { style: m.rag, side: m.side, heavy: q, wep: it, at: bodyHit(best, G.camera.position.x, G.camera.position.y, G.camera.position.z, ...aimAt(best, m.rag === 'sweep' ? 0.5 : crit ? 1.68 : 1.25 + Math.random() * 0.25)), power: clamp(0.85 + (it.knock || 1) * 0.15 + (last ? 0.15 : 0) + q * 0.6, 0.85, 1.9) });
     if (heavy && !best.dead) { best.stagger = Math.max(best.stagger, (best.boss ? 0.35 : 0.9) * q); best.atkT = 0; }
     const pw = clamp(0.55 + it.dmg / 45 + (crit ? 0.3 : 0) + (last ? 0.2 : 0) + q * 0.7, 0.6, 2.2);
     Audio.on(best, () => { if (it.sound === 'clang') Audio.clang(); Audio.impact(Math.min(pw, 1.7), { blade: ['blade', 'sword', 'spear', 'hatchet'].includes(it.model) && it.dmg > 5, kill: best.dead, head: crit }); if (heavy || last) Audio.slam(heavy ? 0.6 + 0.6 * q : 0.45); }, { gain: 1.3 });

@@ -214,6 +214,7 @@ function updateTalkCam(dt) {
 }
 function updateCamera(dt) {
   if (G.cine) { cineCam(dt); return; } if (G.ending && G.ending.helo) { heloCam(); return; } if (G.player.peep) { peepCam(); return; } if (G.grapple) { grappleCam(dt); return; }
+  if (G.introPeep && G.state === 'peephole') { const q = G.introPeep, c = G.camera, s = G.player.shake * 0.1; c.position.set(q.x + (Math.random() - 0.5) * s, EYE + (Math.random() - 0.5) * s, q.z); c.rotation.set(-0.05, 0, 0, 'YXZ'); return; }
   const P = G.player, cam = G.camera; const drop = updateTalkCam(dt);
   const crouchOff = P.crouch && G.state !== 'dialog' ? -0.55 : 0;
   P.eyeY = lerp(P.eyeY || EYE, EYE + crouchOff, Math.min(1, dt * 10));
@@ -330,7 +331,7 @@ function fireGun(F) {
     for (const e of ENT.list) { if (e.dead || isAlly(e)) continue; const r = rayEnt(e, cam.x, cam.y, cam.z, dx, dy, dz, ht); if (r && r.t < ht) { ht = r.t; hitE = e; hh = r.head; } }
     if (hitE) {
       const falloff = s.id === 'shotgun' ? clamp(1.4 - ht / 10, 0.3, 1) : 1;
-      damageEnt(F, hitE, dmg * P.perkGun * (hh ? 2.6 : 1) * falloff, P.x, P.z, (it.knock || 0.6) * falloff, hh, P, { style: s.id === 'shotgun' ? 'shotgun' : 'pistol', y: cam.y + dy * ht, head: hh, power: s.id === 'shotgun' ? falloff : s.id === 'rifle' ? 1.25 : 1 });
+      damageEnt(F, hitE, dmg * P.perkGun * (hh ? 2.6 : 1) * falloff, P.x, P.z, (it.knock || 0.6) * falloff, hh, P, { style: s.id === 'shotgun' ? 'shotgun' : 'pistol', y: cam.y + dy * ht, head: hh, at: bodyHit(hitE, cam.x, cam.y, cam.z, dx, dy, dz), power: s.id === 'shotgun' ? falloff : s.id === 'rifle' ? 1.25 : 1 });
       anyHit = true; if (hh) head = true; struck.add(hitE);
     } else if (!w.none) bulletHole(cam.x + dx * w.t, cam.y + dy * w.t, cam.z + dz * w.t, w.nx, w.ny, w.nz);
     tracer(cam.x + dx * 0.5 - Math.sin(P.yaw) * 0, cam.y - 0.1, cam.z + dz * 0.5, cam.x + dx * ht, cam.y + dy * ht, cam.z + dz * ht);
@@ -433,7 +434,7 @@ function shove(F) {
 }
 
 function damagePlayer(dmg, src, silent) {
-  const P = G.player; if (P.hp <= 0 || G.godMode || P.fall || P.vault) return;
+  const P = G.player; if (P.hp <= 0 || G.godMode || P.fall || P.vault || G.state === 'peephole') return;
   if (G.grapple && src && src.kind === 'zombie' && src !== G.grapple.e) return; // one at a time while you cannot move
   if (G.drag) dropPiece(G.F);
   if (isAlly(src)) return;
@@ -446,19 +447,34 @@ function damagePlayer(dmg, src, silent) {
 }
 
 // ---------------- interaction ----------------
+// An open door is a real thing standing in the room: the leaf itself can be looked at, and it hides what is behind it.
+function doorLeaf(d) { // [hinge x, hinge z, vector along the leaf]
+  const h = d.pivot.position, a = d.pivot.rotation.y, w = (d.horiz ? Math.abs(h.x - d.x1) : Math.abs(h.z - d.z1)) < 0.01 ? d.len : -d.len;
+  return d.horiz ? [h.x, h.z, w * Math.cos(a), -w * Math.sin(a)] : [h.x, h.z, w * Math.sin(a), w * Math.cos(a)];
+}
+function crossLeaf(L, x, z, dx, dz) { // how far along (dx, dz) the leaf is met, or 9
+  const q = dx * L[3] - dz * L[2]; if (Math.abs(q) < 1e-6) return 9; const ox = L[0] - x, oz = L[1] - z, t = (ox * L[3] - oz * L[2]) / q, u = (ox * dz - oz * dx) / q; return t > 0 && u > 0 && u < 1 ? t : 9;
+}
 function findFocus(F) {
   const P = G.player; const d = viewDir(); const cam = G.camera.position;
   let best = null, ba = 1e9;
+  const leaves = new Map(); for (const q of F.doors) if (q.open && !q.broken && q.kind !== 'elev' && Math.abs(q.cx - P.x) < 4 && Math.abs(q.cz - P.z) < 4) leaves.set(q, doorLeaf(q));
+  const behindLeaf = (x, z) => { for (const L of leaves.values()) if (crossLeaf(L, P.x, P.z, x - P.x, z - P.z) < 0.97) return true; return false; };
+  const doorSeen = (perp, x, z) => { const k = Math.max(0, 1 - 0.14 / Math.max(perp, 0.01)), X = P.x + (x - P.x) * k, Z = P.z + (z - P.z) * k; return losClear(F, P.x, P.z, X, Z, true) && !behindLeaf(X, Z); }; // up to the face of the door, which is solid itself
   const consider = (it) => {
     if (it.live && !it.live()) return;
     if (it.type === 'door' && it.door && it.door.kind !== 'elev') { // doors: aim anywhere at the doorway (the whole frame, not just its middle)
       const o = it.door, hz = o.horiz; const den = hz ? d[2] : d[0];
+      if (leaves.has(o)) { // looking at the open door itself: E shuts it
+        const t = crossLeaf(leaves.get(o), cam.x, cam.z, d[0], d[2]), y = cam.y + d[1] * t;
+        if (t < 2.2 && y > 0 && y < 2.12 && losClear(F, P.x, P.z, cam.x + d[0] * t, cam.z + d[2] * t, true)) { let first = true; for (const [q, L] of leaves) if (q !== o && crossLeaf(L, cam.x, cam.z, d[0], d[2]) < t) first = false; if (first) { if (0.1 < ba) { ba = 0.1; best = it; } return; } }
+      }
       if (Math.abs(den) > 1e-4) {
         const t = ((hz ? o.z1 : o.x1) - (hz ? cam.z : cam.x)) / den;
         if (t > 0 && t < 2.4) {
           const a = (hz ? cam.x : cam.z) + (hz ? d[0] : d[2]) * t, y = cam.y + d[1] * t;
           const lo = (hz ? o.x1 : o.z1) - 0.15, hi = (hz ? o.x2 : o.z2) + 0.15;
-          if (a > lo && a < hi && y > -0.1 && y < 2.4 && losClear(F, P.x, P.z, cam.x + d[0] * t * 0.85, cam.z + d[2] * t * 0.85, true)) {
+          if (a > lo && a < hi && y > -0.1 && y < 2.4 && doorSeen(t * Math.abs(den), cam.x + d[0] * t, cam.z + d[2] * t)) {
             const sc = (o.open ? 0.2 : 0.02) + Math.abs(a - (lo + hi) / 2) * 0.05; // a closed door you are looking at wins; an open one lets you reach past it
             if (sc < ba) { ba = sc; best = it; }
             return;
@@ -474,8 +490,9 @@ function findFocus(F) {
     const ang = Math.acos(clamp(dot, -1, 1));
     const tol = Math.max(0.22, Math.atan2((it.r || 0.3) + 0.25, dist));
     if (ang > tol) return;
-    const k = Math.max(0.05, (flat - 0.4) / flat);
-    if (!losClear(F, P.x, P.z, P.x + (it.x - P.x) * k, P.z + (it.z - P.z) * k, true)) return;
+    if (it.type === 'door' && it.door.kind !== 'elev') { if (!doorSeen(it.door.horiz ? Math.abs(dz) : Math.abs(dx), it.x, it.z)) return; }
+    else if (it.type === 'door') { const k = Math.max(0.05, (flat - 0.4) / flat); if (!losClear(F, P.x, P.z, P.x + (it.x - P.x) * k, P.z + (it.z - P.z) * k, true)) return; }
+    else if (!losClear(F, P.x, P.z, it.x, it.z, true) || behindLeaf(it.x, it.z)) return; // all the way to it: things stand right against the other side of a wall
     if (ang < ba) { ba = ang; best = it; }
   };
   for (const it of F.interact) consider(it);

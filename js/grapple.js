@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
 //  GRAPPLE: a zombie you did not see coming grabs you.
-//  The camera cuts to third person and you mash SPACE to get loose. How long you have (3 to 7 seconds) is rolled when
+//  The camera cuts to third person and you mash SPACE to get loose. Win and Chuck finishes it (finisher.js). How long you have (3 to 7 seconds) is rolled when
 //  it grabs you and is never shown: nothing on screen may move in step with g.time.
 // ============================================================
 const GRAPPLE = { min: 3, max: 7, rate: 3.6, chance: 0.75, rest: 18, bite: [30, 40], unseen: 0.35 }; // rate: presses needed per second of the hidden limit; rest: seconds before it can happen again
@@ -19,7 +19,7 @@ function watchZombies(F, dt) {
 function tryGrapple(F, e) { // called when a zombie is about to swing at you
   if (G.ending) return false;
   const P = G.player; if (G.grapple || G.state !== 'play' || G.time < (G.grapNext || 0) || P.hp <= 0 || G.godMode) return false;
-  if (e.boss || (e.seen || 0) > GRAPPLE.unseen || Math.abs(P.y) > 0.1 || Math.abs(e.y || 0) > 0.1 || P.fall || P.vault || P.frozen || G.race || shaftAt(F, P.x, P.z)) return false;
+  if (e.boss || headless(e) || armGone(e, 'L') || armGone(e, 'R') || (e.seen || 0) > GRAPPLE.unseen || Math.abs(P.y) > 0.1 || Math.abs(e.y || 0) > 0.1 || P.fall || P.vault || P.frozen || G.race || shaftAt(F, P.x, P.z)) return false;
   for (let i = 0; i < 4; i++) if (playerInCar(i)) return false; // no room to swing a camera
   if (Math.random() > GRAPPLE.chance) return false; startGrapple(F, e); return true;
 }
@@ -38,12 +38,14 @@ function startGrapple(F, e) {
 }
 function updateGrapple(F, dt) { // runs instead of the normal player update
   const g = G.grapple, e = g.e, P = G.player; g.t += dt; P.shake = Math.max(0, P.shake - dt * 3); P.stam = Math.min(100, P.stam + 3.3 * dt);
+  if (g.fin && g.fin.n === 3) { updateFinisher(F, dt); return; }
   if (e.dead || e.tumble || e.down || !ENT.list.includes(e)) { endGrapple(); return; } // somebody helped
+  if (g.fin) { updateFinisher(F, dt); return; }
   if (Input.pressed.Space) { g.hits++; g.jolt = 1; P.shake = Math.max(P.shake, 0.25); Audio.at(P.x, P.z, () => Audio.noise(0.12, 500 + Math.random() * 300, 1.2, 0.5, 0.1, 'bandpass'), { y: 1.2 }); }
   g.push = lerp(g.push, Math.min(1, g.hits / g.need), Math.min(1, dt * 8)); g.jolt = Math.max(0, g.jolt - dt * 6);
   g.scr -= dt; if (g.scr <= 0) { g.scr = 0.7 + Math.random() * 0.6; growl(e, Math.random() < 0.5 ? 'attack' : 'alert', 1); makeNoise(P.x, P.z, 7); }
   if (g.hits >= g.need) { // loose
-    const s = Math.sin(g.a), c = Math.cos(g.a); endGrapple(); P.shake = 0.4; Audio.on(e, () => Audio.impact(1.3), { gain: 1.3 }); startTumble(F, e, s, c, { style: 'kick', power: 0.7 }); return;
+    startFinisher(F); return;
   }
   if (g.t >= g.time) { // bitten
     bloodBurst(P.x + Math.sin(g.a) * 0.25, 1.45, P.z + Math.cos(g.a) * 0.25, 22); Audio.on(e, () => { Audio.squish(); Audio.crunch(); }, { gain: 1.6 }); g.bit = true;
@@ -53,7 +55,7 @@ function updateGrapple(F, dt) { // runs instead of the normal player update
 }
 function endGrapple(quiet) {
   const g = G.grapple; if (!g) return; G.grapple = null; if (g.h.group.parent) g.h.group.parent.remove(g.h.group);
-  document.body.classList.remove('grapple'); G.vmRoot.visible = true; G.camera.fov = G.settings.fov; G.camera.updateProjectionMatrix(); if (quiet) return;
+  document.body.classList.remove('grapple', 'grapple-fin'); G.vmRoot.visible = true; G.camera.fov = G.settings.fov; G.camera.updateProjectionMatrix(); if (quiet) return;
   G.grapNext = G.time + GRAPPLE.rest; G.grapEnd = G.time + 1; // still mashing: that must not jump, or climb a railing
   for (const o of ENT.list) if (o.kind === 'zombie' && !o.dead && dist2(o.x, o.z, G.player.x, G.player.z) < 2) { o.atkT = 0; o.atkCd = Math.max(o.atkCd, 0.9); } // a moment to see where you are
 }
@@ -64,6 +66,7 @@ function poseGrapple(dt) {
   if (g.dead > 0) { // he did not make it
     const q = Math.min(1, g.dead / 0.7), f = q * q; g.h.group.position.set(P.x, 0.12 * f, P.z); g.h.group.rotation.set(0, g.a, 0); g.h.body.rotation.x = -1.5 * f; p.armL.rotation.x = p.armR.rotation.x = -1.2 * (1 - f); p.kneeL.rotation.x = 0.5 * Math.sin(q * Math.PI); return;
   }
+  if (g.fin) { poseFinisher(dt); return; }
   e.x = P.x + Math.sin(yaw) * gap; e.z = P.z + Math.cos(yaw) * gap; e.rot = yaw + Math.PI; e.mesh.position.set(e.x, e.y || 0, e.z); e.mesh.rotation.y = e.rot;
   g.h.group.position.set(P.x, P.y, P.z); g.h.group.rotation.y = yaw;
   // Chuck: weight back, forearms against its chest, head out of the way
@@ -77,8 +80,8 @@ function poseGrapple(dt) {
 }
 function grappleCam(dt) {
   const g = G.grapple, P = G.player, cam = G.camera; if (G.state === 'dead') { document.body.classList.remove('grapple'); g.dead += dt; poseGrapple(dt); }
-  const t = g.t + g.dead, near = 1 - 0.1 * Math.min(1, t / 2), c = g.cam.c + Math.sin(t * 0.5) * 0.12 * g.cam.s, r = g.cam.r * near, y = 1.12 + Math.sin(t * 0.7) * 0.06, sh = 0.012 + P.shake * 0.05 + g.jolt * 0.02, n = () => (Math.random() - 0.5) * sh; // eases in at the same speed every time
-  cam.position.set(g.cx + Math.sin(c) * r + n(), y + n(), g.cz + Math.cos(c) * r + n()); const dx = g.cx - cam.position.x, dz = g.cz - cam.position.z, ty = lerp(1.42, 0.5, Math.min(1, g.dead));
+  const t = g.t + g.dead, near = 1 - 0.1 * Math.min(1, t / 2), c = g.cam.c + Math.sin(t * 0.5) * 0.12 * g.cam.s, r = g.cam.r * near, u = g.fin ? Math.min(1, g.fin.t / 0.7) : 0, low = u * u * (3 - 2 * u), y = lerp(1.12, 1.5, low) + Math.sin(t * 0.7) * 0.06, sh = 0.012 + P.shake * 0.05 + g.jolt * 0.02, n = () => (Math.random() - 0.5) * sh; // eases in at the same speed every time
+  cam.position.set(g.cx + Math.sin(c) * r + n(), y + n(), g.cz + Math.cos(c) * r + n()); const dx = g.cx - cam.position.x, dz = g.cz - cam.position.z, ty = lerp(lerp(1.42, 0.52, low), 0.5, Math.min(1, g.dead));
   cam.rotation.set(Math.atan2(ty - y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0.09 * g.cam.s + n(), 'YXZ'); const fov = lerp(74, 58, clamp((g.cam.r - 0.9) / 1.0, 0, 1)); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   for (const o of ENT.list) if (o !== g.e && !o.dead) { const ox = o.x - cam.position.x, oz = o.z - cam.position.z, l = dx * dx + dz * dz || 1, q = clamp((ox * dx + oz * dz) / l, 0, 1); if (q < 0.85 && Math.hypot(ox - dx * q, oz - dz * q) < 0.45) o.mesh.visible = false; } // nobody stands in the shot
 }

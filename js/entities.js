@@ -134,7 +134,7 @@ function spawnEnt(F, d) {
   const rng = new RNG(d.seed || 1);
   const z = d.kind === 'zombie';
   const look = looksFor(d.look || d.type, d.male, rng, z);
-  const h = makeHumanoid(look);
+  const h = makeHumanoid(look); d.fat = look.fat || 0; d.longHair = !!HAIRDROP[look.hairStyle];
   const T = TENANTS[d.type] || TENANTS.normie;
   const e = Object.assign({
     hp: z ? T.hp * (0.9 + rng.next() * 0.3) : 70, state: z ? 'idle' : 'idle', rot: rng.next() * Math.PI * 2,
@@ -155,7 +155,8 @@ function spawnEnt(F, d) {
     else if (e.type === 'normie' && rng.chance(0.5)) setNpcWeapon(e, rng.pick(['kitchen_knife', 'rolling_pin', 'frying_pan']));
     else if (e.type === 'doctor' && rng.chance(0.3)) setNpcWeapon(e, 'handgun'), e.ammo = e.ammo !== undefined ? e.ammo : 12;
   }
-  if (e.dead) { ragRestore(F, e); addCorpse(F, e); }
+  if (e.gone) goreRestore(e);
+  if (e.dead) { ragRestore(F, e); addCorpse(F, e); if (e.pulp) { const p = e.rag.p; pulpHead(F, e, p[HD * 3], p[HD * 3 + 2]); } }
   F.dyn.add(e.mesh);
   ENT.list.push(e);
   return e;
@@ -184,7 +185,7 @@ function setNpcWeapon(e, id) {
   const m = makeItemMesh(id); m.rotation.x = Math.PI / 2; e.parts.hand.add(m);
 }
 function serializeEnts(list, F) {
-  return (list || ENT.list).filter((e) => !e.leaveWithPlayer).map((e) => ({ kind: e.kind, type: e.type, male: e.male, name: e.name, x: e.x, y: e.dead ? undefined : e.y || undefined, z: e.z, hp: e.hp, maxhp: e.maxhp, dead: e.dead, pose: e.dead ? ragSave(F || G.F, e) : undefined, unit: e.unit, seed: e.seed, hiding: e.hiding, follow: e.follow, stay: e.stay, hostile: e.hostile, mood: e.mood, used: e.used, weapon: e.weapon, ammo: e.ammo, limp: e.limp, look: e.look, tinder: e.tinder || undefined, boss: e.boss, lobby: e.lobby, chaser: e.chaser, lootId: e.lootId, talked: e.talked, recruited: e.recruited }));
+  return (list || ENT.list).filter((e) => !e.leaveWithPlayer).map((e) => ({ kind: e.kind, type: e.type, male: e.male, name: e.name, x: e.x, y: e.dead ? undefined : e.y || undefined, z: e.z, hp: e.hp, maxhp: e.maxhp, dead: e.dead, pose: e.dead ? ragSave(F || G.F, e) : undefined, unit: e.unit, seed: e.seed, hiding: e.hiding, follow: e.follow, stay: e.stay, hostile: e.hostile, mood: e.mood, used: e.used, weapon: e.weapon, ammo: e.ammo, limp: e.limp, look: e.look, tinder: e.tinder || undefined, boss: e.boss, pulp: e.pulp, gone: e.gone, lobby: e.lobby, chaser: e.chaser, lootId: e.lootId, talked: e.talked, recruited: e.recruited }));
 }
 
 // ---------------- noise ----------------
@@ -605,7 +606,8 @@ function damageEnt(F, e, dmg, fromX, fromZ, knock, head, src, hit) { // hit: how
   if (knock) { e.kx = dx / l * knock * 2.2; e.kz = dz / l * knock * 2.2; e.stagger = Math.max(e.stagger, 0.12 + knock * 0.08); }
   const ey = shaftAt(F, e.x, e.z) ? e.y || 0 : 0; if (ey && hit && hit.y) hit = Object.assign({}, hit, { y: hit.y - ey });
   const by = ey + (hit && hit.y ? clamp(hit.y, 0.2, 1.7) : head ? 1.62 : 1.15);
-  bloodBurst(e.x, by, e.z, head ? 16 : 9, dx / l, dz / l);
+  hit = hit || { style: src && src.kind === 'zombie' ? 'bite' : 'body' }; const lost = goreRoll(e, hit, e.hp <= 0);
+  bloodBurst(e.x, by, e.z, head ? 26 : 15, dx / l, dz / l); if (Math.random() < 0.7) goreSpray(F, e.x, by, e.z, dx / l, dz / l, 0.35); wound(e, hit.at, hit.style !== 'pistol' && hit.style !== 'shotgun' && hit.style !== 'long');
   if (e.hp <= 0 || head || (knock || 0) >= 2) splatWall(F, e.x, by, e.z, dx / l, dz / l, head || e.hp <= 0 ? 1.5 : 1);
   hitReact(e, dx / l, dz / l, knock || 0, head, hit);
   if (e.kind === 'zombie' && e.state !== 'chase' && src === G.player) { e.state = 'chase'; e.target = G.player; e.alertT = 8; }
@@ -613,11 +615,12 @@ function damageEnt(F, e, dmg, fromX, fromZ, knock, head, src, hit) { // hit: how
     e.hostile = true; e.follow = false; e.hiding = false;
     logMsg(e.name + ' is now hostile!', 'bad');
   }
-  if (e.hp <= 0) killEnt(F, e, dx / l, dz / l, src, hit);
+  const dead = e.hp <= 0; if (dead) killEnt(F, e, dx / l, dz / l, src, lost.some((q) => q.k === 'head' || q.k === 'jaw') ? Object.assign({}, hit, { mute: true, head: true }) : hit);
+  goreHit(F, e, hit, dead, dx / l, dz / l, lost);
 }
 function killEnt(F, e, dx, dz, src, hit) {
   const flying = e.tumble; e.tumble = null; if (e.blend) { resetPose(e); e.blend = null; } e.flinch = null;
-  if (e.kind === 'zombie') growl(e, 'die', 0.9);
+  if (e.kind === 'zombie' && !(hit && (hit.style === 'stamp' || hit.mute))) growl(e, 'die', 0.9);
   e.dead = true; e.down = false; e.stagger = 0; if (!isFinite(dx) || !isFinite(dz)) { dx = 0; dz = 1; }
   hit = hit || { style: src && src.kind === 'zombie' ? 'bite' : 'body' };
   if (flying) ragAgain(e, dx, dz, hit); else ragStart(F, e, dx, dz, hit);
@@ -715,27 +718,28 @@ function updateFires(F, dt) {
     f.snd = (f.snd || 0) - dt; if (f.snd <= 0) { f.snd = 0.12 + Math.random() * 0.2; Audio.at(f.x, f.z, () => { Audio.noise(0.3, 600, 0.6, 0.35, 0.28); if (Math.random() < 0.5) Audio.noise(0.05, 2600, 3, 0.5, 0.03, 'bandpass'); }, { y: 0.3, low: true, life: 0.6 }); }
     for (const m of f.g.children) flicker(m, Math.min(1, 0.3 + f.t));
     if (f.light) f.light.intensity = 2 + Math.random() * 1.5;
-    for (const e of ENT.list) if (!e.dead && !e.cut && !isAlly(e) && dist2(e.x, e.z, f.x, f.z) < 1.6 && sameLevel(e, f)) { igniteEnt(e, G.player); e.hp -= 22 * dt; if (e.hp <= 0) killEnt(F, e, 0, 1, G.player, { style: 'burn' }); }
+    for (const e of ENT.list) if (!e.dead && !e.cut && !isAlly(e) && dist2(e.x, e.z, f.x, f.z) < 1.6 && sameLevel(e, f) && losClear(F, f.x, f.z, e.x, e.z, true)) { igniteEnt(e, G.player); e.hp -= 22 * dt; if (e.hp <= 0) killEnt(F, e, 0, 1, G.player, { style: 'burn' }); }
     if (dist2(G.player.x, G.player.z, f.x, f.z) < 1.3 && sameLevel(G.player, f) && losClear(F, f.x, f.z, G.player.x, G.player.z, true)) damagePlayer(14 * dt, null, true);
     if (f.t <= 0) { F.dyn.remove(f.g); if (f.light) { f.light.userData.busy = false; f.light.intensity = 0; } ENT.fires.splice(i, 1); }
   }
 }
 
 // ---------------- particles & decals ----------------
-let _pGeo = null; const _pMats = {};
+let _pGeo = null, _dGeo = null; const _pMats = {};
 function particle(x, y, z, vx, vy, vz, color, life, size) {
   if (!_pGeo) _pGeo = new THREE.BoxGeometry(1, 1, 1);
   if (!_pMats[color]) _pMats[color] = new THREE.MeshBasicMaterial({ color });
-  const m = new THREE.Mesh(_pGeo, _pMats[color]); m.scale.setScalar(size || 0.05); m.position.set(x, y, z);
+  const wet = color === 0x8a0a0a || color === 0x5a0505, m = new THREE.Mesh(wet ? _dGeo || (_dGeo = new THREE.IcosahedronGeometry(0.5, 0)) : _pGeo, wet ? _pMats[-color] || (_pMats[-color] = new THREE.MeshBasicMaterial({ color: color === 0x8a0a0a ? 0x6e0606 : 0x400303 })) : _pMats[color]); m.scale.setScalar(size || 0.05); if (wet) m.scale.z *= 2.2; m.position.set(x, y, z);
   const s = shaftAt(G.F, x, z);
-  G.F.dyn.add(m); ENT.particles.push({ m, vx, vy, vz, life, fy: s ? stairY(s, x, z, y) + 0.02 : 0.02 });
-  if (ENT.particles.length > 260) { const p = ENT.particles.shift(); G.F.dyn.remove(p.m); }
+  G.F.dyn.add(m); ENT.particles.push({ m, wet, vx, vy, vz, life, fy: s ? stairY(s, x, z, y) + 0.02 : 0.02 });
+  if (ENT.particles.length > 420) { const p = ENT.particles.shift(); G.F.dyn.remove(p.m); }
 }
 function updateParticles(dt) {
   for (let i = ENT.particles.length - 1; i >= 0; i--) {
     const p = ENT.particles[i]; p.life -= dt; p.vy -= 9 * dt;
     p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
-    if (p.m.position.y < p.fy) { p.m.position.y = p.fy; p.vx *= 0.5; p.vz *= 0.5; p.vy = 0; }
+    if (p.wet && p.vy) p.m.lookAt(p.m.position.x + p.vx, p.m.position.y + p.vy, p.m.position.z + p.vz); // drops stretch the way they fly
+    if (p.m.position.y < p.fy) { if (p.vy < -1 && p.wet && Math.random() < 0.3 && !shaftAt(G.F, p.m.position.x, p.m.position.z)) { const s = p.m.scale.x * (0.4 + Math.random() * 0.5); bloodDot(G.F, p.m.position.x, 0, p.m.position.z, 0, 1, 0, s, s * (1 + Math.hypot(p.vx, p.vz) * 0.5), Math.atan2(p.vx, p.vz)); } p.m.position.y = p.fy; p.vx *= 0.5; p.vz *= 0.5; p.vy = 0; }
     if (p.life <= 0) { G.F.dyn.remove(p.m); ENT.particles.splice(i, 1); }
   }
 }
@@ -743,17 +747,20 @@ function bloodBurst(x, y, z, n, dx, dz) { // dx, dz: which way the blow was goin
   const d = dx || dz ? 2.6 : 0, w = d ? 2 : 3;
   for (let i = 0; i < n; i++) particle(x, y, z, (Math.random() - 0.5) * w + (dx || 0) * d * Math.random(), Math.random() * 2.5, (Math.random() - 0.5) * w + (dz || 0) * d * Math.random(), Math.random() < 0.5 ? 0x8a0a0a : 0x5a0505, 0.8 + Math.random() * 0.6, 0.03 + Math.random() * 0.05);
 }
+function gPool(r) { // no two spread the same way
+  const a1 = Math.random() * 6.28, a2 = Math.random() * 6.28, a3 = Math.random() * 6.28, s = new THREE.Shape(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, k = r * (0.84 + 0.13 * Math.sin(a * 2 + a1) + 0.09 * Math.sin(a * 3 + a2) + 0.06 * Math.sin(a * 7 + a3)); if (i) s.lineTo(Math.cos(a) * k, Math.sin(a) * k); else s.moveTo(k, 0); } return new THREE.ShapeGeometry(s);
+}
 function floorBlood(x, z, s, y) {
   const sh = shaftAt(G.F, x, z), gy = sh ? stairY(sh, x, z, (y || 0) + 0.2) : 0, v = sh ? sh.inv(x, z)[1] : 0;
-  const m = new THREE.Mesh(new THREE.CircleGeometry(s * (0.5 + Math.random() * 0.5), 10), MAT.blood);
+  const m = new THREE.Mesh(gPool(s * (0.5 + Math.random() * 0.5)), MAT.blood);
   m.rotation.x = -Math.PI / 2; m.position.set(x, gy + 0.015 + Math.random() * 0.003, z); G.F.dyn.add(m); if (sh && v > sh.V1 && v < sh.V2) m.visible = false; // no puddles on a slope
-  ENT.decals.push(m); if (ENT.decals.length > 120) G.F.dyn.remove(ENT.decals.shift());
+  ENT.decals.push(m); if (ENT.decals.length > 260) G.F.dyn.remove(ENT.decals.shift());
   return m;
 }
 function bulletHole(x, y, z, nx, ny, nz) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.07), MAT.black);
   m.position.set(x + nx * 0.01, y + ny * 0.01, z + nz * 0.01); m.lookAt(x + nx, y + ny, z + nz); G.F.dyn.add(m);
-  ENT.decals.push(m); if (ENT.decals.length > 120) G.F.dyn.remove(ENT.decals.shift());
+  ENT.decals.push(m); if (ENT.decals.length > 260) G.F.dyn.remove(ENT.decals.shift());
   for (let i = 0; i < 5; i++) particle(x, y, z, nx * 2 + (Math.random() - 0.5) * 2, ny * 2 + Math.random() * 2, nz * 2 + (Math.random() - 0.5) * 2, 0xbbaa88, 0.4, 0.025);
 }
 function muzzleFlashAt(e) { particle(e.x + Math.sin(e.rot) * 0.6, 1.3 + (e.y || 0), e.z + Math.cos(e.rot) * 0.6, 0, 0, 0, 0xffdd66, 0.05, 0.15); }
@@ -788,7 +795,7 @@ function rayEnt(e, ox, oy, oz, dx, dy, dz, maxT) {
   let best = null;
   { const lx = ox - hx, ly = oy - hy, lz = oz - hz; const b = lx * dx + ly * dy + lz * dz; const c = lx * lx + ly * ly + lz * lz - hr * hr; const disc = b * b - c; if (disc >= 0) { const t = -b - Math.sqrt(disc); if (t > 0 && t < maxT) best = { t, head: true }; } }
   // body cylinder (xz)
-  const r = 0.27 * s; const lx = ox - e.x, lz = oz - e.z;
+  const r = (0.27 + 0.05 * (e.fat || 0)) * s; const lx = ox - e.x, lz = oz - e.z;
   const a = dx * dx + dz * dz; const b = 2 * (lx * dx + lz * dz); const c = lx * lx + lz * lz - r * r; const disc = b * b - 4 * a * c;
   if (disc >= 0 && a > 1e-8) {
     const t = (-b - Math.sqrt(disc)) / (2 * a);

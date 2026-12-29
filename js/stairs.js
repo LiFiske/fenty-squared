@@ -238,6 +238,7 @@ function crossFloor(F, s, dir) {
   for (const f of ENT.fires) { F.dyn.remove(f.g); if (inS(f.x, f.z)) { f.x += dx; f.y = (f.y || 0) + dy; f.z += dz; f.g.position.x += dx; f.g.position.y += dy; f.g.position.z += dz; if (f.light) { f.light.position.x += dx; f.light.position.y += dy; f.light.position.z += dz; } B.dyn.add(f.g); } else { f.gone = true; if (f.light) { f.light.userData.busy = false; f.light.intensity = 0; } } } ENT.fires = ENT.fires.filter((f) => !f.gone);
   for (const p of ENT.particles) { F.dyn.remove(p.m); p.m.position.x += dx; p.m.position.y += dy; p.m.position.z += dz; if (p.fy !== undefined) p.fy += dy; B.dyn.add(p.m); }
   const mine = []; F.decals = []; for (const m of ENT.decals) { if (inS(m.position.x, m.position.z)) { F.dyn.remove(m); m.position.x += dx; m.position.y += dy; m.position.z += dz; B.dyn.add(m); mine.push(m); } else F.decals.push(m); } ENT.decals = (B.decals || []).concat(mine); B.decals = null;
+  for (const g of ENT.gibs) { if (inS(g.o.position.x, g.o.position.z)) { g.o.position.x += dx; g.o.position.y += dy; g.o.position.z += dz; B.dyn.add(g.o); g.F = B; } else g.rest = true; } // the rest stay where they fell
   // swap
   scene.remove(F.group); scene.remove(F.dyn); scene.add(B.group); scene.add(B.dyn);
   NEXT.floors[F.num] = { F, ents: stay }; F.state.ents = null; ENT.list = N.ents.concat(ride);

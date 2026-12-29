@@ -15,7 +15,7 @@ function ragTmp() { return _rv || (_rv = { a: new THREE.Vector3(), b: new THREE.
 function ragBase(e) { // shared by a fresh ragdoll and one restored from a saved pose
   const p = e.parts, H = e.body.scale.y; e.body.scale.setScalar(H); // uniform, so rotated limbs don't shear
   const k = e.mesh.scale.x * H;
-  return { k, hx: Math.abs(p.legR.position.x), sx: Math.abs(p.armR.position.x), sy: p.armR.position.y, p: new Float64Array(RAG_N * 3), q: new Float64Array(RAG_N * 3), t: 0, acc: 0, still: 0, asleep: false, contact: new Uint8Array(RAG_N) };
+  return { k, hx: Math.abs(p.legR.position.x), sx: Math.abs(p.armR.position.x), sy: p.armR.position.y, fat: e.fat || 0, p: new Float64Array(RAG_N * 3), q: new Float64Array(RAG_N * 3), t: 0, acc: 0, still: 0, asleep: false, contact: new Uint8Array(RAG_N) };
 }
 // Start from whatever pose the body is in right now, so there is never a snap.
 function ragStart(F, e, dx, dz, hit) {
@@ -27,9 +27,10 @@ function ragStart(F, e, dx, dz, hit) {
   put(KL, p.kneeL, 0, 0, 0); put(KR, p.kneeR, 0, 0, 0); put(FL, p.kneeL, 0, -0.43, 0); put(FR, p.kneeR, 0, -0.43, 0);
   e.mesh.position.y = 0;
   // reaching arms can poke through a wall: pull anything on the far side back to the body's side
+  const fx = hit && hit.from ? hit.from.x : e.x, fz = hit && hit.from ? hit.from.z : e.z;
   for (let i = 0; i < RAG_N; i++) {
     const X = r.p[i * 3], Z = r.p[i * 3 + 2];
-    for (let s = 1; s <= 8; s++) if (ragSolid(F, lerp(e.x, X, s / 8), r.p[i * 3 + 1], lerp(e.z, Z, s / 8))) { r.p[i * 3] = lerp(e.x, X, (s - 1) / 8); r.p[i * 3 + 2] = lerp(e.z, Z, (s - 1) / 8); break; }
+    for (let s = 1; s <= 8; s++) if (ragSolid(F, lerp(fx, X, s / 8), r.p[i * 3 + 1], lerp(fz, Z, s / 8))) { r.p[i * 3] = lerp(fx, X, (s - 1) / 8); r.p[i * 3 + 2] = lerp(fz, Z, (s - 1) / 8); break; }
   }
   r.q.set(r.p); e.rag = r;
   ragLinks(r);
@@ -73,6 +74,7 @@ function ragImpulse(e, dx, dz, hit) {
     case 'fist': add([HD], 2.4, 1.6, 0.6); add([SL, SR], 1.1, 0.5, 0); stiff = 0.24; break;
     case 'hook': add([HD], 2.2, 3.2, 0.5); add([SL, SR], 1.3, 1.6, 0.2); add(HIPS, 0.8, 0.4, 0.1); stiff = 0.18; break; // spun round by the jaw
     case 'upper': add([HD], 2, 0.4, 3); add([SL, SR], 1.9, 0.2, 2.4); add(HIPS, 1.3, 0, 1.7); add([...KN, ...FEET], 0.6, 0, 1.2); stiff = 0.05; break; // lifted off the floor
+    case 'stamp': add(FEET, 0, 0, 0.5); stiff = 0; break; // already on the floor
     case 'burn': add(UP, 0.4, 0.5, 0); stiff = 0.35; break;
     default: add(ALL, 0.4, 0, 0); add(UP, 1.2, 0.3, 0); stiff = 0.2;
   }
@@ -92,7 +94,7 @@ function ragStep(F, e, fx) {
   let x1 = 1e9, x2 = -1e9, z1 = 1e9, z2 = -1e9, impact = 0;
   for (let i = 0; i < RAG_N; i++) {
     const j = i * 3;
-    for (let a = 0; a < 3; a++) { let v = (p[j + a] - q[j + a]) * 0.995; v = clamp(v, -0.1, 0.1); q[j + a] = p[j + a]; p[j + a] += v - (a === 1 ? RAG_G * RAG_H * RAG_H : 0); if (a === 1 && i <= HD && -v > impact) impact = -v; }
+    for (let a = 0; a < 3; a++) { let v = (p[j + a] - q[j + a]) * 0.995; v = a === 1 ? clamp(v, -0.1, 0.1) : clamp(v, -(r.cap || 0.1), r.cap || 0.1); q[j + a] = p[j + a]; p[j + a] += v - (a === 1 ? RAG_G * RAG_H * RAG_H : 0); if (a === 1 && i <= HD && -v > impact) impact = -v; }
     x1 = Math.min(x1, p[j]); x2 = Math.max(x2, p[j]); z1 = Math.min(z1, p[j + 2]); z2 = Math.max(z2, p[j + 2]);
   }
   r.contact.fill(0);
@@ -138,7 +140,7 @@ function ragStep(F, e, fx) {
   if ((r.still > 25 && r.landed && !r.tw) || r.t > 6) r.asleep = true;
 }
 function ragCollide(F, r, i) {
-  const p = r.p, q = r.q, j = i * 3, rad = RAG_RAD[i] * r.k;
+  const p = r.p, q = r.q, j = i * 3, rad = (RAG_RAD[i] + (i < 2 ? 0.05 * r.fat : i < 4 ? 0.02 * r.fat : 0)) * r.k;
   for (const c of _ragCols) {
     const top = c.h + rad; if (p[j + 1] >= top) continue;
     const l = p[j] - (c.x1 - rad), rr = c.x2 + rad - p[j], t = p[j + 2] - (c.z1 - rad), b = c.z2 + rad - p[j + 2];
@@ -159,7 +161,7 @@ function ragCollide(F, r, i) {
 function ragLand(e, speed) {
   const P = G.player, d = dist2(e.x, e.z, P.x, P.z);
   if (speed > 1) Audio.at(e.x, e.z, () => { Audio.thud(); Audio.tone(62, 0.16, 'sine', 0.5, -18); }, { y: e.ry || 0.1, gain: 1.4 });
-  if (e.dead) { const i = e.rag.headshot ? HD : SL, m = floorBlood(e.rag.p[i * 3], e.rag.p[i * 3 + 2], 1.2, e.rag.p[i * 3 + 1]); m.scale.setScalar(0.15); e.pool = m; e.poolT = 0; }
+  if (e.dead) { const i = e.rag.headshot ? HD : SL, m = floorBlood(e.rag.p[i * 3], e.rag.p[i * 3 + 2], e.pulp ? 0.75 : 1.2, e.rag.p[i * 3 + 1]); m.scale.setScalar(0.15); e.pool = m; e.poolT = 0; }
 }
 
 // chest frame -> T.x right, T.y up the spine, T.z out of the chest
